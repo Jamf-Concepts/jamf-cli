@@ -87,7 +87,7 @@ func FlagUsageFor(flag, desc string) string {
 		var out []string
 		for _, tok := range strings.Split(body, "&") {
 			k, v, ok := strings.Cut(tok, "=")
-			if !ok || !(k == flag || siblingFlags[k]) || v == "" || strings.ContainsAny(v, `=<>!;"*()`) {
+			if !ok || (k != flag && !siblingFlags[k]) || v == "" || strings.ContainsAny(v, `=<>!;"*()`) {
 				return run
 			}
 			if dec, err := url.QueryUnescape(v); err == nil {
