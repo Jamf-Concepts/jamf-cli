@@ -110,7 +110,7 @@ func newAuditListCmd(cliCtx *registry.CLIContext) *cobra.Command {
 			return cliCtx.Output.PrintRaw(b)
 		},
 	}
-	cmd.Flags().StringVar(&actor, "actor", "", "Actor id to filter by. The '|' in auth0 identifiers must be URI-encoded as '%7C'.")
+	cmd.Flags().StringVar(&actor, "actor", "", "Actor id to filter by. Pass the value as is; the CLI URI-encodes it.")
 	cmd.Flags().StringVar(&auditSource, "audit-source", "", "Event sources to include (comma-separated, max 50).")
 	cmd.Flags().StringVar(&auditType, "audit-type", "", "Event types to include (comma-separated, max 50). Supports trailing wildcards like 'blueprint.*'.")
 	cmd.Flags().StringVar(&resourceId, "resource-id", "", "Resource ids to include (comma-separated, max 50).")

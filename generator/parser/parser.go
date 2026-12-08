@@ -2023,6 +2023,11 @@ func parseOperation(path, method string, op *openapi3.Operation) *Operation {
 				p.IsArray = true
 				if param.Schema.Value.Items != nil && param.Schema.Value.Items.Value != nil {
 					p.Type = param.Schema.Value.Items.Value.Type.Slice()[0]
+					for _, v := range param.Schema.Value.Items.Value.Enum {
+						if str, ok := v.(string); ok {
+							p.Enum = append(p.Enum, str)
+						}
+					}
 				}
 			}
 		}
