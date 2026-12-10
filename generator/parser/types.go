@@ -258,6 +258,9 @@ type Parameter struct {
 	Type        string
 	Default     any
 	IsArray     bool
+	// Enum lists the values an array parameter's items may take, empty when
+	// the items are free text.
+	Enum []string
 	// Maximum is the spec-declared upper bound for a numeric parameter, 0 when
 	// the spec declares none. Carried for the pagination ceiling: a page-size
 	// param that names its own maximum is the only per-endpoint evidence of the

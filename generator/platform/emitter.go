@@ -1417,7 +1417,7 @@ func buildQueryParams(params []*parser.Parameter, service string, paginate bool)
 			Name:        p.Name,
 			FlagName:    strcase.ToKebab(p.Name),
 			Var:         strcase.ToLowerCamel(strings.ReplaceAll(p.Name, "-", "_")),
-			Description: parser.FlagUsage(desc),
+			Description: parser.FlagUsageFor(strcase.ToKebab(p.Name), desc),
 			GoType:      goType,
 			Required:    p.Required && !platformIgnoredRequiredParams[service+"/"+p.Name],
 		})

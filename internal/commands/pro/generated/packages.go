@@ -1312,8 +1312,8 @@ func newPackagesExportCmd(ctx *registry.CLIContext) *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringSliceVar(&flagExportFields, "export-fields", nil, "Export fields parameter, used to change default order or ignore some of the response properties. Default is empty array, which means that all fields of the response entity will be serialized. Example: export-fields=id,username")
-	cmd.Flags().StringSliceVar(&flagExportLabels, "export-labels", nil, "Export labels parameter, used to customize fieldnames/columns in the exported file. Default is empty array, which means that response properties names will be used. Number of the provided labels must match the number of export-fields Example: export-labels=identifier,name with matching: export-fields=id,username")
+	cmd.Flags().StringSliceVar(&flagExportFields, "export-fields", nil, "Export fields parameter, used to change default order or ignore some of the response properties. Default is empty array, which means that all fields of the response entity will be serialized. Example: --export-fields id,username")
+	cmd.Flags().StringSliceVar(&flagExportLabels, "export-labels", nil, "Export labels parameter, used to customize fieldnames/columns in the exported file. Default is empty array, which means that response properties names will be used. Number of the provided labels must match the number of export-fields Example: --export-labels identifier,name with matching: --export-fields id,username")
 	cmd.Flags().IntVar(&flagPage, "page", 0, "")
 	cmd.Flags().IntVar(&flagPageSize, "page-size", 100, "")
 	cmd.Flags().StringSliceVar(&flagSort, "sort", nil, "Sorts results by one or more criteria, following the format property:asc/desc. Default sort is ID:asc. If using multiple criteria, separate with commas.")
@@ -1460,8 +1460,8 @@ func newPackagesHistoryExportCmd(ctx *registry.CLIContext) *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringSliceVar(&flagExportFields, "export-fields", nil, "Export fields parameter, used to change default order or ignore some of the response properties. Default is empty array, which means that all fields of the response entity will be serialized. Example: export-fields=id,username")
-	cmd.Flags().StringSliceVar(&flagExportLabels, "export-labels", nil, "Export labels parameter, used to customize fieldnames/columns in the exported file. Default is empty array, which means that response properties names will be used. Number of the provided labels must match the number of export-fields Example: export-labels=identifier,name with matching: export-fields=id,username")
+	cmd.Flags().StringSliceVar(&flagExportFields, "export-fields", nil, "Export fields parameter, used to change default order or ignore some of the response properties. Default is empty array, which means that all fields of the response entity will be serialized. Example: --export-fields id,username")
+	cmd.Flags().StringSliceVar(&flagExportLabels, "export-labels", nil, "Export labels parameter, used to customize fieldnames/columns in the exported file. Default is empty array, which means that response properties names will be used. Number of the provided labels must match the number of export-fields Example: --export-labels identifier,name with matching: --export-fields id,username")
 	cmd.Flags().IntVar(&flagPage, "page", 0, "")
 	cmd.Flags().IntVar(&flagPageSize, "page-size", 100, "")
 	cmd.Flags().StringSliceVar(&flagSort, "sort", nil, "Sorts results by one or more criteria, following the format property:asc/desc. Default sort is ID:asc. If using multiple criteria, separate with commas.")

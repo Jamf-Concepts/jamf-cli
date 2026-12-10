@@ -169,6 +169,9 @@ func (g *Generator) Generate(resource *Resource) (string, error) {
 		"dedupeOps":              dedupeOperations,
 		"escapeQuotes":           escapeQuotes,
 		"flagUsage":              FlagUsage,
+		"flagUsageFor":           FlagUsageFor,
+		"arrayFlagUsage":         arrayFlagUsage,
+		"enumCompletions":        enumCompletions,
 		"isDestructive":          func(op *Operation) bool { return op.IsDestructive },
 		// The destructive bulk and confirmation blocks are shared by a plain
 		// DELETE and by an x-action that happens to be destructive, and they
@@ -3425,9 +3428,14 @@ func new{{ $.GoName }}{{ toCamel .Name }}Cmd(ctx *registry.CLIContext) *cobra.Co
 	}
 {{ range queryParams .Parameters }}
 {{- if .IsArray }}
-	cmd.Flags().{{ flagType .Type }}SliceVar(&flag{{ toCamel .Name }}, {{ goStr (toKebab .Name) }}, nil, {{ goStr (flagUsage .Description) }})
+	cmd.Flags().{{ flagType .Type }}SliceVar(&flag{{ toCamel .Name }}, {{ goStr (toKebab .Name) }}, nil, {{ goStr (arrayFlagUsage (toKebab .Name) .Description .Enum) }})
+{{- if .Enum }}
+	_ = cmd.RegisterFlagCompletionFunc({{ goStr (toKebab .Name) }}, func(_ *cobra.Command, _ []string, _ string) ([]string, cobra.ShellCompDirective) {
+		return {{ enumCompletions .Enum }}, cobra.ShellCompDirectiveNoFileComp
+	})
+{{- end }}
 {{- else }}
-	cmd.Flags().{{ flagType .Type }}Var(&flag{{ toCamel .Name }}, {{ goStr (toKebab .Name) }}, {{ if .Default }}{{ defaultVal .Type .Default }}{{ else if eq .Type "string" }}""{{ else if eq .Type "integer" }}0{{ else if eq .Type "boolean" }}false{{ else }}0{{ end }}, {{ goStr (flagUsage .Description) }})
+	cmd.Flags().{{ flagType .Type }}Var(&flag{{ toCamel .Name }}, {{ goStr (toKebab .Name) }}, {{ if .Default }}{{ defaultVal .Type .Default }}{{ else if eq .Type "string" }}""{{ else if eq .Type "integer" }}0{{ else if eq .Type "boolean" }}false{{ else }}0{{ end }}, {{ goStr (flagUsageFor (toKebab .Name) .Description) }})
 {{- end }}
 {{- end }}
 {{- if .IsPaginated }}
