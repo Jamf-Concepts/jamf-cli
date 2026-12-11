@@ -63,8 +63,37 @@ func timeoutHintFor(cmd *cobra.Command) string {
 	if len(narrowers) > 0 {
 		advice = append(advice, "narrow it with "+strings.Join(narrowers, " or "))
 	}
+	// --timeout is a root flag, but only the Jamf Pro and Platform clients read
+	// it: a hint that sent a Protect user to a flag that does nothing for them
+	// would be worse than none.
+	raise := ""
+	if honoursTimeoutFlag(cmd) {
+		raise = "raise --timeout"
+	}
 	if len(advice) == 0 {
+		if raise != "" {
+			return lead + "; this command has no flag that narrows the request, so " + raise + " or retry later"
+		}
 		return lead + "; this command has no flag that narrows the request, so retry later"
 	}
+	if raise != "" {
+		advice = append(advice, raise)
+	}
 	return lead + "; " + strings.Join(advice, ", or ") + ", or retry later"
+}
+
+// honoursTimeoutFlag reports whether cmd runs on a client that reads --timeout:
+// the pro and platform namespaces, whose requests go through the Jamf Pro
+// client or the Platform SDK client. Protect, School and the Security Cloud
+// Radar commands keep their own limits.
+func honoursTimeoutFlag(cmd *cobra.Command) bool {
+	if cmd.Flags().Lookup("timeout") == nil {
+		return false
+	}
+	for c := cmd; c != nil && c.HasParent(); c = c.Parent() {
+		if !c.Parent().HasParent() {
+			return c.Name() == "pro" || c.Name() == "platform"
+		}
+	}
+	return false
 }

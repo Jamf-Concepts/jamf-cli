@@ -813,6 +813,14 @@ in the config file. It never runs in CI, when output is piped, or under
 				noHints = true
 			}
 
+			// --timeout and --timeout-retries, before any product branch can
+			// return: every client constructor reads the result.
+			resolved, err := resolveTimeouts(cmd)
+			if err != nil {
+				return err
+			}
+			activeTimeouts = resolved
+
 			// Load config up-front so the formatter honours default-output
 			// for every command, including those that skip auth.
 			cfg, err := config.Load()
@@ -959,7 +967,7 @@ in the config file. It never runs in CI, when output is piped, or under
 			type jarProvider interface {
 				Jar() http.CookieJar
 			}
-			clientOpts := []client.Option{client.WithVerbose(verboseLevel)}
+			clientOpts := append([]client.Option{client.WithVerbose(verboseLevel)}, timeoutClientOpts()...)
 			if p, ok := authProvider.(*auth.PlatformOAuth2Provider); ok {
 				clientOpts = append(clientOpts, client.WithGatewayScope(p.Scope()))
 			}
@@ -1114,6 +1122,7 @@ in the config file. It never runs in CI, when output is piped, or under
 	cmd.PersistentFlags().StringVar(&tenantID, "tenant-id", "", "tenant ID for platform gateway auth (or JAMF_TENANT_ID env); mutually exclusive with --environment-id")
 	cmd.PersistentFlags().StringVar(&environmentID, "environment-id", "", "platform environment ID for platform gateway auth (or JAMF_ENVIRONMENT_ID env); mutually exclusive with --tenant-id")
 	cmd.PersistentFlags().BoolVar(&noVersionCheck, "no-version-check", false, "skip tenant version compatibility check (also: JAMF_NO_VERSION_CHECK env)")
+	registerTimeoutFlags(cmd)
 	cmd.PersistentFlags().BoolVar(&noUpdateCheck, "no-update-check", false, "skip the daily check for a newer jamf-cli release (also: JAMF_CLI_NO_UPDATE_CHECK env, or update-check: false in config)")
 
 	// Version command (extracted to version.go so it can pull in provenance).

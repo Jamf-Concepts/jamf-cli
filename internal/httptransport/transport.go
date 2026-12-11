@@ -24,6 +24,8 @@ const (
 	// the connection pool. HTTP/2 multiplexes on a single conn when the
 	// server speaks it, so this only binds on the HTTP/1.1 fallback path.
 	maxIdleConnsPerHost = 10
+	http2PingAfter      = 30 * time.Second
+	http2PingTimeout    = 15 * time.Second
 )
 
 // ResponseHeaderTimeout is how long a request waits for the server to start
@@ -55,11 +57,30 @@ func New() *http.Transport {
 		TLSHandshakeTimeout:   tlsHandshakeTimeout,
 		ExpectContinueTimeout: 1 * time.Second,
 		ResponseHeaderTimeout: ResponseHeaderTimeout,
+		// A silent dead path is noticed by an HTTP/2 PING in ~45s without
+		// penalising a slow response: the peer answers a PING whatever its
+		// handler is doing. The Platform SDK does the same on its own transport
+		// (http2PingAfter, http2PingTimeout); the CLI injects its own client
+		// there, so it has to ask for it. HTTP/1.1 has no equivalent.
+		HTTP2: &http.HTTP2Config{
+			SendPingTimeout: http2PingAfter,
+			PingTimeout:     http2PingTimeout,
+		},
 		// 1 MiB write buffer pairs with the upload copy path — fewer
 		// syscalls when streaming big package bodies.
 		WriteBufferSize: 1 << 20,
 		ReadBufferSize:  1 << 16,
 	}
+}
+
+// NewFor is New with the header timeout set to t's ceiling, for a client that
+// bounds each request itself (StartHeaderTimer, NewTimeoutTransport). The
+// transport's own timeout is then a backstop that never fires first, so the
+// error a caller sees is the typed one naming the method's real timeout.
+func NewFor(t Timeouts) *http.Transport {
+	tr := New()
+	tr.ResponseHeaderTimeout = t.Ceiling()
+	return tr
 }
 
 // HTTP1Only returns a copy of t that negotiates HTTP/1.1 and never HTTP/2.

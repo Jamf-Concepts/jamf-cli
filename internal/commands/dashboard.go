@@ -624,8 +624,9 @@ func resolveDashboardFromInvocation(cfg *config.Config) (resolvedClients, error)
 // help calls the richest.
 func attachPlatformClients(rc *resolvedClients, resolvedURL string, authProvider auth.Provider, pp *auth.PlatformOAuth2Provider) error {
 	rc.pro = &cliClient{client.New(resolvedURL, authProvider,
-		client.WithVerbose(verboseLevel),
-		client.WithGatewayScope(pp.Scope()))}
+		append(timeoutClientOpts(),
+			client.WithVerbose(verboseLevel),
+			client.WithGatewayScope(pp.Scope()))...)}
 	sdk, err := newPlatformSDKClient(resolvedURL, pp.ClientID(), pp.ClientSecret(), pp.Scope(), shouldShowSpinner())
 	if err != nil {
 		return err
@@ -637,7 +638,7 @@ func attachPlatformClients(rc *resolvedClients, resolvedURL string, authProvider
 
 // attachProClient builds the Jamf Pro client for an instance credential.
 func attachProClient(rc *resolvedClients, resolvedURL string, authProvider auth.Provider) {
-	clientOpts := []client.Option{client.WithVerbose(verboseLevel)}
+	clientOpts := append([]client.Option{client.WithVerbose(verboseLevel)}, timeoutClientOpts()...)
 	if pp, ok := authProvider.(*auth.PlatformOAuth2Provider); ok {
 		clientOpts = append(clientOpts, client.WithGatewayScope(pp.Scope()))
 	}
