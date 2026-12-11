@@ -29,6 +29,32 @@ Requires Go 1.27 or newer — `go.mod` declares `go 1.27.4`, and the default
 go install github.com/Jamf-Concepts/jamf-cli/cmd/jamf-cli@latest
 ```
 
+### Try an unreleased branch
+
+To test a fix before it ships, build the branch it lives on. Either clone it:
+
+```bash
+git clone --branch <branch> https://github.com/Jamf-Concepts/jamf-cli.git
+cd jamf-cli
+make build              # writes ./bin/jamf-cli
+./bin/jamf-cli version  # shows the commit you built
+```
+
+or install it without cloning (`GOPROXY=direct` skips the module proxy's cache, which can
+serve an older commit of a branch that has since moved):
+
+```bash
+GOPROXY=direct go install github.com/Jamf-Concepts/jamf-cli/cmd/jamf-cli@<branch>
+```
+
+`go install` puts the binary in `$(go env GOPATH)/bin`, which is not on `PATH` by default; run it
+by full path, or leave the Homebrew `jamf-cli` as it is and use the dev build side by side. Your
+profiles and stored credentials are shared with the released binary.
+
+On macOS a binary you built yourself is not signed with Jamf's Developer ID, so the first read of a
+stored credential asks for your login keychain password. Choose **Allow** rather than **Always
+Allow** if you only mean to test; a rebuilt binary is a new program to the keychain and asks again.
+
 ## Quick Start
 
 For interactive use, `jamf-cli pro setup` prompts for credentials so nothing is leaked to shell history, and stores them in the system keychain. Environment variables (`JAMF_CLIENT_ID`, `JAMF_CLIENT_SECRET`, etc.) are intended for automation workflows only — avoid setting them in interactive shells.

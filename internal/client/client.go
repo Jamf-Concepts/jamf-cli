@@ -45,6 +45,11 @@ type Client struct {
 	// throttle paces requests on the gateway's rate-limit headers. Nil off
 	// the gateway, where it is a no-op. See ratelimit.go.
 	throttle *requestThrottle
+	// timeouts is how long a request waits for response headers, by method, and
+	// how often a timed-out read is sent again.
+	timeouts httptransport.Timeouts
+	// onTimeoutRetry reports a read about to be sent again. Nil is silent.
+	onTimeoutRetry func(httptransport.RetryNotice)
 }
 
 // Option configures the client
@@ -55,6 +60,23 @@ func WithVerbose(level int) Option {
 	return func(c *Client) {
 		c.verboseLevel = level
 	}
+}
+
+// WithTimeouts sets the response-header timeouts and the number of times a
+// timed-out read is sent again. The default is httptransport.Defaults.
+func WithTimeouts(t httptransport.Timeouts) Option {
+	return func(c *Client) {
+		c.timeouts = t
+		if tr, ok := c.httpClient.Transport.(*http.Transport); ok {
+			tr.ResponseHeaderTimeout = t.Ceiling()
+		}
+	}
+}
+
+// WithTimeoutRetryNotice sets the function told of each timed-out read before
+// it is sent again, which is how the command line reports the wait.
+func WithTimeoutRetryNotice(fn func(httptransport.RetryNotice)) Option {
+	return func(c *Client) { c.onTimeoutRetry = fn }
 }
 
 // WithGatewayScope enables platform gateway mode: paths are rewritten into their
@@ -85,9 +107,10 @@ func New(baseURL string, authProvider auth.Provider, opts ...Option) *Client {
 		// No Client.Timeout — bound by ctx; per-phase timeouts live on
 		// the tuned Transport. See NewTunedTransport for rationale.
 		httpClient: &http.Client{
-			Transport: httptransport.New(),
+			Transport: httptransport.NewFor(httptransport.Defaults()),
 		},
-		auth: authProvider,
+		auth:     authProvider,
+		timeouts: httptransport.Defaults(),
 	}
 	for _, opt := range opts {
 		opt(c)
@@ -388,11 +411,14 @@ var retrySafeMethods = map[string]bool{
 // server, which WroteHeaders reports:
 //   - never sent (dial, TLS, a dead pooled connection): retried whatever the
 //     method, since nothing reached the server.
-//   - sent, then timed out waiting for the response: never retried. The server
-//     is still working on it, and the identical request will time out the same
-//     way — the old policy re-sent it three times, so a 2000-row inventory
-//     page cost three full timeouts before the error (issue 392). A
-//     paginated walk shrinks its page instead (registry.ShrinkPageSize).
+//   - sent, then timed out waiting for the response: a write is never retried,
+//     since the server may still be running it. A read is sent again after a
+//     pause, up to c.timeouts.Retries times, because on a loaded tenant the
+//     same GET answers on one run and not the next (issue 487). A page of a
+//     walk is not: the identical page asks for the work that just failed to
+//     finish, so the walk shrinks it instead (registry.ShrinkAfterTimeout).
+//     The old policy re-sent every timeout three times, so a 2000-row
+//     inventory page cost three full timeouts before the error (issue 392).
 //   - sent, then failed otherwise (connection reset): retried for GET, HEAD
 //     and OPTIONS only. A write may already have been applied.
 //
@@ -402,8 +428,18 @@ func (c *Client) doWithRetry(ctx context.Context, req *http.Request, bodyData []
 	maxRetries := 3
 	baseDelay := time.Second
 
+	// A read that timed out is sent again up to c.timeouts.Retries times, on a
+	// budget of its own: a 429 or a dropped connection still has the usual
+	// three attempts. Not a page of a walk — that asks for a smaller page —
+	// and never a write, which the server may still be running.
+	timeoutRetries := 0
+	if httptransport.IsReadMethod(req.Method) && !registry.IsPageWalk(req.Context()) {
+		timeoutRetries = c.timeouts.Retries
+	}
+	timeoutsUsed := 0
+
 	var lastErr error
-	for i := range maxRetries {
+	for i := 0; i < maxRetries; i++ {
 		var sent atomic.Bool
 		attemptCtx := httptrace.WithClientTrace(req.Context(), &httptrace.ClientTrace{
 			WroteHeaders: func() { sent.Store(true) },
@@ -415,6 +451,9 @@ func (c *Client) doWithRetry(ctx context.Context, req *http.Request, bodyData []
 				}
 			})
 		}
+		// The wait for response headers is bounded per attempt and by method.
+		// The body is not, so a long healthy transfer is never cut off.
+		attemptCtx, hdr := httptransport.StartHeaderTimer(attemptCtx, c.timeouts.For(req.Method))
 		attempt := req.WithContext(attemptCtx)
 		// Reset body for each attempt so retries send the full payload.
 		if bodyData != nil {
@@ -429,11 +468,37 @@ func (c *Client) doWithRetry(ctx context.Context, req *http.Request, bodyData []
 		sentAt := time.Now()
 		resp, err := c.httpClient.Do(attempt)
 		if err != nil {
+			hdr.Release()
+			err = hdr.Err(err)
+		} else {
+			hdr.Headers()
+			resp.Body = hdr.ReleaseOnClose(resp.Body)
+		}
+		if err != nil {
 			if ctx.Err() != nil {
 				return nil, time.Time{}, exitcode.Wrap(exitcode.General, err)
 			}
 			if sent.Load() {
 				if isTimeout(err) {
+					if timeoutsUsed < timeoutRetries {
+						wait := c.timeouts.RetryDelay(timeoutsUsed)
+						timeoutsUsed++
+						if c.onTimeoutRetry != nil {
+							after := c.timeouts.For(req.Method)
+							if hte, ok := errors.AsType[*httptransport.HeaderTimeoutError](err); ok {
+								after = hte.After
+							}
+							c.onTimeoutRetry(httptransport.RetryNotice{
+								Method: req.Method, URL: req.URL.Path,
+								Attempt: timeoutsUsed, Of: timeoutRetries, After: after, Wait: wait,
+							})
+						}
+						if sleepErr := sleepWithContext(ctx, wait); sleepErr != nil {
+							return nil, time.Time{}, sleepErr
+						}
+						i-- // a timed-out read does not spend the usual budget
+						continue
+					}
 					return nil, time.Time{}, serverTimeoutError(req.Method, err)
 				}
 				if !retrySafeMethods[req.Method] {
