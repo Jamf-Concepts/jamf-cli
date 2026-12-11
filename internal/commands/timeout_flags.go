@@ -36,12 +36,44 @@ const (
 )
 
 func registerTimeoutFlags(cmd *cobra.Command) {
-	cmd.PersistentFlags().DurationVar(&timeoutFlag, "timeout", httptransport.DefaultReadTimeout,
+	timeoutFlag = httptransport.DefaultReadTimeout
+	cmd.PersistentFlags().Var((*timeoutValue)(&timeoutFlag), "timeout",
 		fmt.Sprintf("how long to wait for the server to start answering a read, %s to %s (or %s env, in seconds or as a duration); a write waits %s, or this value when it is longer. Applies to pro and platform commands; protect, school and security keep their own 60s limit",
 			httptransport.MinTimeout, httptransport.MaxTimeout, envTimeout, httptransport.DefaultWriteTimeout))
 	cmd.PersistentFlags().IntVar(&timeoutRetriesFlag, "timeout-retries", httptransport.DefaultTimeoutRetries,
 		fmt.Sprintf("how many times a read that timed out is sent again, 0 to %d, 0 turns it off (or %s env); a write is never sent again. Applies to pro and platform commands",
 			httptransport.MaxTimeoutRetries, envTimeoutRetries))
+}
+
+// timeoutValue is the --timeout flag: a duration such as 300s or 5m, or a bare
+// number of seconds, the same two spellings JAMF_CLI_TIMEOUT takes.
+type timeoutValue time.Duration
+
+func (v *timeoutValue) Set(s string) error {
+	d, err := parseTimeout(s)
+	if err != nil {
+		return fmt.Errorf("must be a number of seconds or a duration such as 300s or 5m")
+	}
+	*v = timeoutValue(d)
+	return nil
+}
+
+func (v *timeoutValue) String() string { return time.Duration(*v).String() }
+
+func (*timeoutValue) Type() string { return "duration" }
+
+// parseTimeout reads a bare number of seconds or a Go duration.
+func parseTimeout(raw string) (time.Duration, error) {
+	raw = strings.TrimSpace(raw)
+	if secs, err := strconv.Atoi(raw); err == nil {
+		if secs > int(httptransport.MaxTimeout/time.Second) {
+			// Out of range; Validate refuses it. Capped so the product
+			// cannot overflow into range.
+			return httptransport.MaxTimeout + time.Second, nil
+		}
+		return time.Duration(secs) * time.Second, nil
+	}
+	return time.ParseDuration(raw)
 }
 
 // resolveTimeouts folds the flags and the environment into one answer: an
@@ -85,10 +117,7 @@ func timeoutSetting(cmd *cobra.Command, flagName, env string, flagValue time.Dur
 	if raw == "" {
 		return 0, false, nil
 	}
-	if secs, err := strconv.Atoi(raw); err == nil {
-		return time.Duration(secs) * time.Second, true, nil
-	}
-	d, err := time.ParseDuration(raw)
+	d, err := parseTimeout(raw)
 	if err != nil {
 		return 0, false, exitcode.New(exitcode.Usage, fmt.Sprintf("%s=%q is not a number of seconds or a duration such as 300s", env, raw))
 	}

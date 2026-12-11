@@ -815,11 +815,15 @@ in the config file. It never runs in CI, when output is piped, or under
 
 			// --timeout and --timeout-retries, before any product branch can
 			// return: every client constructor reads the result.
+			// A command that never calls an API ignores a bad value, so a
+			// stray JAMF_CLI_TIMEOUT cannot break `completion` or `config`.
 			resolved, err := resolveTimeouts(cmd)
-			if err != nil {
+			if err != nil && !skipsAuthByName(cmd) {
 				return err
 			}
-			activeTimeouts = resolved
+			if err == nil {
+				activeTimeouts = resolved
+			}
 
 			// Load config up-front so the formatter honours default-output
 			// for every command, including those that skip auth.
@@ -894,28 +898,8 @@ in the config file. It never runs in CI, when output is piped, or under
 			// "pro mdm-commands commands" must not skip; "version" joined it
 			// when AI Governance's GET /policies/{id}/versions/{n} became
 			// "platform ai-policies version" and stopped authenticating.
-			chainSkip := map[string]bool{
-				"completion":    true,
-				"help":          true,
-				"config":        true,
-				"diff":          true,
-				"setup":         true,
-				"multi":         true,
-				"doctor":        true,
-				"mcp":           true,
-				"agent-context": true,
-			}
-			rootOnlySkip := map[string]bool{
-				"commands": true,
-				"version":  true,
-			}
-			for c := cmd; c != nil; c = c.Parent() {
-				if chainSkip[c.Name()] {
-					return nil
-				}
-				if rootOnlySkip[c.Name()] && c.Parent() != nil && c.Parent().Parent() == nil {
-					return nil
-				}
+			if skipsAuthByName(cmd) {
+				return nil
 			}
 
 			// A command that opts out for itself, wherever it sits in the tree.
@@ -2850,4 +2834,35 @@ func levenshtein(a, b string) int {
 		prev = cur
 	}
 	return prev[len(b)]
+}
+
+// skipsAuthByName reports whether cmd sits under a namespace that never calls
+// an API: the chainSkip names anywhere in the chain, the rootOnlySkip names
+// only as a direct child of the root. The comment at the auth bypass in
+// PersistentPreRunE says why the two maps differ.
+func skipsAuthByName(cmd *cobra.Command) bool {
+	chainSkip := map[string]bool{
+		"completion":    true,
+		"help":          true,
+		"config":        true,
+		"diff":          true,
+		"setup":         true,
+		"multi":         true,
+		"doctor":        true,
+		"mcp":           true,
+		"agent-context": true,
+	}
+	rootOnlySkip := map[string]bool{
+		"commands": true,
+		"version":  true,
+	}
+	for c := cmd; c != nil; c = c.Parent() {
+		if chainSkip[c.Name()] {
+			return true
+		}
+		if rootOnlySkip[c.Name()] && c.Parent() != nil && c.Parent().Parent() == nil {
+			return true
+		}
+	}
+	return false
 }

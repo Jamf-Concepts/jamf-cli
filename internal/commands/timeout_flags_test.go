@@ -3,6 +3,7 @@
 package commands
 
 import (
+	"io"
 	"testing"
 	"time"
 
@@ -35,6 +36,8 @@ func TestResolveTimeouts(t *testing.T) {
 	}{
 		{name: "defaults", wantRead: d.Read, wantWrite: d.Write, wantRetries: 2},
 		{name: "flag raises both", args: []string{"--timeout", "300s"}, wantRead: 300 * time.Second, wantWrite: 300 * time.Second, wantRetries: 2},
+		{name: "flag bare seconds", args: []string{"--timeout", "300"}, wantRead: 300 * time.Second, wantWrite: 300 * time.Second, wantRetries: 2},
+		{name: "huge seconds refused", env: map[string]string{envTimeout: "99999999999999"}, wantErr: true},
 		{name: "flag lowering keeps write", args: []string{"--timeout", "30s"}, wantRead: 30 * time.Second, wantWrite: d.Write, wantRetries: 2},
 		{name: "env seconds", env: map[string]string{envTimeout: "240"}, wantRead: 240 * time.Second, wantWrite: 240 * time.Second, wantRetries: 2},
 		{name: "env duration", env: map[string]string{envTimeout: "4m"}, wantRead: 4 * time.Minute, wantWrite: 4 * time.Minute, wantRetries: 2},
@@ -71,5 +74,18 @@ func TestResolveTimeouts(t *testing.T) {
 					got.Read, got.Write, got.Retries, tt.wantRead, tt.wantWrite, tt.wantRetries)
 			}
 		})
+	}
+}
+
+func TestBadTimeoutEnvDoesNotBreakAuthFreeCommands(t *testing.T) {
+	t.Setenv(envTimeout, "soon")
+	for _, args := range [][]string{{"version"}, {"completion", "bash"}} {
+		root := NewRootCmd("test", "abc123", "2024-01-01", "unknown")
+		root.SetArgs(args)
+		root.SetOut(io.Discard)
+		root.SetErr(io.Discard)
+		if err := root.Execute(); err != nil {
+			t.Errorf("%v: %v", args, err)
+		}
 	}
 }
