@@ -334,12 +334,23 @@ func newPlatformSDKClient(url, clientID, clientSecret string, scope auth.Scope, 
 	// retry POST/PATCH on a 500; PassthroughErrorHandler keeps the real
 	// *APIResponseError), so the fix is to stop shadowing it.
 	//
-	// The timeout is a whole-request bound here, not a header timeout; it
-	// takes httptransport.ResponseHeaderTimeout so a gateway request is not
-	// abandoned before the edge's own 90s 504 could arrive.
+	// No http.Client.Timeout. It was a whole-request bound, which cuts off a
+	// healthy long body and sat at 120s, under the 180s the gateway allows a
+	// write (issue 487). Each request is bounded by method instead, on the wait
+	// for response headers alone (activeTimeouts: a read 120s, a write 200s, or
+	// what --timeout asks), the way the Platform SDK and the Terraform provider
+	// bound theirs. The same wrapper sends a timed-out read again, since the
+	// SDK refuses to retry any timeout after the send. A page of a walk is
+	// skipped: the walk shrinks it instead (registry.WithPageWalk).
+	// httptransport.New carries the HTTP/2 PING that notices a dead path, which
+	// the whole-request timeout used to do bluntly.
 	jar, _ := cookiejar.New(nil)
-	stdClient := &http.Client{Timeout: httptransport.ResponseHeaderTimeout, Jar: jar}
-	stdClient.Transport = &identityEncodingOnWrites{inner: http.DefaultTransport}
+	stdClient := &http.Client{Jar: jar}
+	stdClient.Transport = &identityEncodingOnWrites{inner: httptransport.NewTimeoutTransport(
+		httptransport.NewFor(activeTimeouts), activeTimeouts,
+		func(r *http.Request) bool { return registry.IsPageWalk(r.Context()) },
+		noteTimeoutRetry,
+	)}
 	if dryRun {
 		stdClient.Transport = &dryRunGuardTransport{inner: stdClient.Transport}
 	}

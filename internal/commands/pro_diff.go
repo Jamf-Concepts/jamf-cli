@@ -371,7 +371,7 @@ func loadSnapshotFromProfile(ctx context.Context, profileName string, nameFilter
 		return nil, fmt.Errorf("resolving auth for profile %q: %w", profileName, err)
 	}
 
-	httpCli := &cliClient{client.New(resolvedURL, authProvider, client.WithVerbose(verboseLevel))}
+	httpCli := &cliClient{client.New(resolvedURL, authProvider, append(timeoutClientOpts(), client.WithVerbose(verboseLevel))...)}
 
 	defs, err := ResolveBackupResources(nameFilter)
 	if err != nil {
