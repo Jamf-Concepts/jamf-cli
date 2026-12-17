@@ -79,7 +79,7 @@ func TestResolveTimeouts(t *testing.T) {
 
 func TestBadTimeoutEnvDoesNotBreakAuthFreeCommands(t *testing.T) {
 	t.Setenv(envTimeout, "soon")
-	for _, args := range [][]string{{"version"}, {"completion", "bash"}} {
+	for _, args := range [][]string{{"version"}, {"completion", "zsh"}} {
 		root := NewRootCmd("test", "abc123", "2024-01-01", "unknown")
 		root.SetArgs(args)
 		root.SetOut(io.Discard)
