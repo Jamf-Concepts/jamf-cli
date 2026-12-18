@@ -37,7 +37,7 @@ func newJamfCloudDistributionServiceRefreshInventoryCmd(ctx *registry.CLIContext
 	cmd := &cobra.Command{
 		Use:         "refresh-inventory",
 		Short:       "Refreshes the inventory and status of uploads in Jamf Pro. This will update the  status of uploads in the Jamf Pro database and allow the uploads to be deployed.",
-		Long:        "Refreshes the inventory and status of uploads in Jamf Pro. This will update the  status of uploads in the Jamf Pro database and allow the uploads to be deployed. Using the filename as a query parameter will query JCDS for the availability of the file using an exponential back-off during the allocated time period. If the filename is not supplied, all inventory will be refreshed, and this action is limited to once every 15 seconds.",
+		Long:        "Refreshes the inventory and status of uploads in Jamf Pro. This will update the  status of uploads in the Jamf Pro database and allow the uploads to be deployed. Using the filename as a query parameter will query JCDS for the availability of the file using an exponential back-off during the allocated time period. If the filename is not supplied, all inventory will be refreshed, and this action is limited to once every 15 seconds. Deprecated on 2025-08-28 - use /v1/cloud-distribution-point/refresh-inventory instead, which requires the Read Cloud Distribution Point privilege.",
 		Annotations: map[string]string{"jamf:privileges": "Read Jamf Cloud Distribution Service Files", "jamf:api": "pro", "jamf:gateway-privileges": "jamf-cloud-distribution-service-files:read"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
@@ -92,7 +92,7 @@ func newJamfCloudDistributionServiceRenewCredentialsCmd(ctx *registry.CLIContext
 	cmd := &cobra.Command{
 		Use:         "renew-credentials",
 		Short:       "Renew credentials for an upload to the Jamf Cloud Distribution Service",
-		Long:        "Renews the credentials needed for uploading the file to the Jamf Cloud Distribution Service.",
+		Long:        "Renews the credentials needed for uploading the file to the Jamf Cloud Distribution Service. Deprecated on 2025-08-28.",
 		Annotations: map[string]string{"jamf:privileges": "Create Jamf Cloud Distribution Service Files", "jamf:api": "pro", "jamf:gateway-privileges": "jamf-cloud-distribution-service-files:create"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()

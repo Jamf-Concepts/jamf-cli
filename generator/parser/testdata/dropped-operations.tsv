@@ -38,5 +38,4 @@ managed-software-updates	get	GET	/v1/managed-software-updates/update-statuses/mo
 mobile-device-groups	get	GET	/v2/mobile-device-groups/static-group-membership/{id}
 packages	upload	POST	/v1/packages/{id}/upload
 patch-policies	logs	GET	/v2/patch-policies/{id}/logs/{deviceId}
-team-viewer-remote-administration	create	POST	/preview/remote-administration-configurations/team-viewer/{configurationId}/sessions
-team-viewer-remote-administration	sessions	GET	/preview/remote-administration-configurations/team-viewer/{configurationId}/sessions/{sessionId}
+team-viewer-remote-administration	sessions	GET	/v1/remote-administration-configurations/team-viewer/{configurationId}/sessions/{sessionId}

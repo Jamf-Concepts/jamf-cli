@@ -39,12 +39,13 @@ func NewGroupsCmd(ctx *registry.CLIContext) *cobra.Command {
 
 func newGroupsListCmd(ctx *registry.CLIContext) *cobra.Command {
 	var (
-		flagPage     int
-		flagPageSize int
-		flagSort     []string
-		flagFilter   string
-		flagAll      bool
-		flagLimit    int
+		flagPage       int
+		flagPageSize   int
+		flagSort       []string
+		flagFilter     string
+		flagDivisionId string
+		flagAll        bool
+		flagLimit      int
 	)
 
 	cmd := &cobra.Command{
@@ -93,6 +94,9 @@ func newGroupsListCmd(ctx *registry.CLIContext) *cobra.Command {
 			}
 			if flagFilter != "" {
 				queryParts = append(queryParts, "filter="+url.QueryEscape(flagFilter))
+			}
+			if flagDivisionId != "" {
+				queryParts = append(queryParts, "division-id="+url.QueryEscape(flagDivisionId))
 			}
 			if len(queryParts) > 0 {
 				path = path + "?" + strings.Join(queryParts, "&")
@@ -238,6 +242,7 @@ func newGroupsListCmd(ctx *registry.CLIContext) *cobra.Command {
 	cmd.Flags().IntVar(&flagPageSize, "page-size", 100, "Results per page, max 2000; --all requests 2000 unless this asks for fewer")
 	cmd.Flags().StringSliceVar(&flagSort, "sort", nil, "Sorting criteria in the format: property:asc/desc. Default sort is groupName:asc. Multiple sort criteria are supported and must be separated with a comma. Fields allowed in sorting: groupName, groupDescription, groupType, isSmart. Example: --sort groupName:asc,groupType:desc")
 	cmd.Flags().StringVar(&flagFilter, "filter", "", "Query in the RSQL format, allowing to filter group collection. Default filter is empty query - returning all results for the requested page. Fields allowed in the query: groupName, groupDescription, groupType, isSmart. This param can be combined with paging and sorting. When using groupType in the filter, the value must be either \"MOBILE\" or \"COMPUTER\" but not both. When using groupType in the filter, the value is case sensitive. When using groupType in the filter, it will exclude groups of the other type regardless of or/and conditionals. Example: --filter 'groupName==\"*Managed*\" and isSmart==\"true\"' Example: --filter 'groupType==\"COMPUTER\" and groupDescription==\"*Admin*\"'")
+	cmd.Flags().StringVar(&flagDivisionId, "division-id", "", "Returns only groups belonging to the given division. The filter only narrows the groups visible to the caller. If the access token carries a division, division-id must match it. A site-scoped API client must use a token with a division.")
 	cmd.Flags().BoolVar(&flagAll, "all", true, "Fetch all pages (set --all=false for single page)")
 	cmd.Flags().IntVar(&flagLimit, "limit", 0, "Maximum total results to return (0 = unlimited)")
 	return cmd

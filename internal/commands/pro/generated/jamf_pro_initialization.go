@@ -36,8 +36,8 @@ func newJamfProInitializationFedrampInitializeCmd(ctx *registry.CLIContext) *cob
 
 	cmd := &cobra.Command{
 		Use:         "fedramp-initialize",
-		Short:       "Set up a fresh installed Jamf Pro Server for FedRAMP",
-		Long:        "Performs the fresh-install initialization of a FedRAMP instance: creates the initial federated account, records the activation code and Jamf Pro URL, acknowledges the EULA, persists the tenant's OIDC broker (Keycloak) configuration UUID, and enables FedRAMP SSO. Run-once operation: allowed only on a FedRAMP instance, while no JSS users exist, the broker is enabled, and no broker UUID is already stored. Gated by the activation code, matching the sibling init endpoints. Non-FedRAMP instances are rejected with INVALID_STATE.",
+		Short:       "Set up a fresh installed Jamf Pro Server for FedRAMP (v2, self-registering Keycloak config)",
+		Long:        "Fresh-install initialization of a FedRAMP instance that accepts the raw Keycloak (OIDC broker) configuration directly instead of a pre-provisioned configUuid. Registers the configuration with oidc-authentication-service, persists the returned configuration UUID, creates the initial federated account, records the activation code and Jamf Pro URL, acknowledges the EULA, and enables FedRAMP SSO. Run-once operation: allowed only on a FedRAMP instance, while no JSS users exist, the broker is enabled, and no broker UUID is already stored. Non-FedRAMP instances are rejected with INVALID_STATE.",
 		Annotations: map[string]string{"jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
@@ -45,17 +45,26 @@ func newJamfProInitializationFedrampInitializeCmd(ctx *registry.CLIContext) *cob
 			if flagScaffold {
 				return printScaffoldOutput(`{
   "activationCode": "VFAB-YDAB-DFAB-UDAB-DEAB-EFAB-ABAB-DEAB",
-  "configUuid": "11111111-2222-3333-4444-555555555555",
+  "clientId": "jamf-pro-admin-sso",
+  "clientSecret": "s3cr3t-client-value",
+  "discoveryUrl": "https://keycloak.example.gov/realms/jamf/.well-known/openid-configuration",
   "email": "ITBob@jamf.com",
   "eulaAccepted": true,
   "institutionName": "Jamf",
   "jssUrl": "https://jamf.jamfcloud.com",
+  "privateKeyJwt": "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJqYW1mLXBybyJ9",
+  "productUserMapping": "EMAIL",
+  "productUsernameClaim": "email",
+  "scopes": [
+    "openid",
+    "email"
+  ],
   "username": "admin"
 }`, ctx.Output.Format())
 			}
 
 			// Build request path
-			path := "/v1/system/fedramp-initialize"
+			path := "/v2/system/fedramp-initialize"
 
 			// Build query string
 			var queryParts []string

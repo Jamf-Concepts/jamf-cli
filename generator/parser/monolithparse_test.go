@@ -147,7 +147,6 @@ func TestParseMonolith_LosesNoEndpoint(t *testing.T) {
 func droppedByPolicy(shape string) bool {
 	for _, p := range []string{
 		"/preview/computers",
-		"/preview/remote-administration-configurations",
 		"/settings/issueTomcatSslCertificate",
 		"/settings/obj/policyProperties",
 		// The deprecated v1 erase and unmanage actions. Their v4 successors

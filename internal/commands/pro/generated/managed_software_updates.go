@@ -72,8 +72,8 @@ func newManagedSoftwareUpdatesAvailableUpdatesCmd(ctx *registry.CLIContext) *cob
 
 	cmd := &cobra.Command{
 		Use:         "available-updates",
-		Short:       "Retrieve available macOS and iOS Managed Software Updates",
-		Long:        "Retrieves available macOS and iOS Managed Software Updates",
+		Short:       "Retrieve available macOS, iOS, tvOS, and visionOS Managed Software Updates",
+		Long:        "Retrieves available macOS, iOS, tvOS, and visionOS Managed Software Updates",
 		Annotations: map[string]string{"jamf:api": "pro"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()

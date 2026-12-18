@@ -78,7 +78,7 @@ func newApiAuthenticationCurrentCmd(ctx *registry.CLIContext) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "current",
 		Short:       "Get the authorization details associated with the current API token",
-		Long:        "Get the authorization details associated with the current API token for the users current site",
+		Long:        "Get the authorization details associated with the current API token for the users current site. Deprecated on 2020-06-01 - use GET /v1/auth instead.",
 		Annotations: map[string]string{"jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
@@ -129,7 +129,7 @@ func newApiAuthenticationInvalidateTokenCmd(ctx *registry.CLIContext) *cobra.Com
 	cmd := &cobra.Command{
 		Use:         "invalidate-token",
 		Short:       "Invalidate current token",
-		Long:        "Invalidates current token",
+		Long:        "Invalidates current token. Deprecated on 2020-06-01 - use /v1/auth/invalidate-token instead.",
 		Annotations: map[string]string{"jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
@@ -180,7 +180,7 @@ func newApiAuthenticationKeepAliveCmd(ctx *registry.CLIContext) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "keep-alive",
 		Short:       "Invalidate existing token and generates new token",
-		Long:        "Invalidates existing token and generates new token with extended expiration based on existing token credentials.",
+		Long:        "Invalidates existing token and generates new token with extended expiration based on existing token credentials. Deprecated on 2020-06-01 - use /v1/auth/keep-alive instead.",
 		Annotations: map[string]string{"jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()

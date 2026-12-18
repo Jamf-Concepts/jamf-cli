@@ -368,6 +368,7 @@ func newAccountsCreateCmd(ctx *registry.CLIContext) *cobra.Command {
   "plainPassword": "testpassword4321",
   "privilegeLevel": "",
   "realname": "Bob Jones",
+  "ropfMigrationScope": "AUTO",
   "siteId": -1,
   "username": "testusername"
 }`, ctx.Output.Format())
@@ -426,7 +427,7 @@ func newAccountsUpdateCmd(ctx *registry.CLIContext) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "update [<id>]",
 		Short: "Updates the user account.",
-		Long:  "Updates the user account for the given id.\n\nThe requesting account cannot grant a privilege level, access level or site it does not\nitself hold, and cannot change its own. Fields whose value is unchanged are not restricted,\nso an account may be sent back in full to edit an unrelated field.\n\nIdentify the resource by ID (positional arg), --name.\n\nUse --set KEY=VALUE to update individual fields (repeatable). The current resource is fetched, your changes are merged in, read-only fields are dropped, and the whole record is written back. Omitted fields keep their current values.\n\nAvailable fields:\n  accessLevel                                  string\n  accountStatus                                string\n  accountType                                  string\n  changePasswordOnNextLogin                    boolean\n  distinguishedName                            string\n  email                                        string\n  ldapServerId                                 integer\n  phone                                        string\n  privilegeLevel                               string\n  realname                                     string\n  siteId                                       integer\n  username                                     string\n\nWithout --set, pass a full JSON document with --from-file or on stdin to replace the resource entirely.\n\nCredential fields are refused by --set, which would leave them in shell history, ps output and CI logs: plainPassword. Send them in a JSON body with --from-file or on stdin, as the whole record.",
+		Long:  "Updates the user account for the given id.\n\nThe requesting account cannot grant a privilege level, access level or site it does not\nitself hold, and cannot change its own. Fields whose value is unchanged are not restricted,\nso an account may be sent back in full to edit an unrelated field.\n\nIdentify the resource by ID (positional arg), --name.\n\nUse --set KEY=VALUE to update individual fields (repeatable). The current resource is fetched, your changes are merged in, read-only fields are dropped, and the whole record is written back. Omitted fields keep their current values.\n\nAvailable fields:\n  accessLevel                                  string\n  accountStatus                                string\n  accountType                                  string\n  changePasswordOnNextLogin                    boolean\n  distinguishedName                            string\n  email                                        string\n  ldapServerId                                 integer\n  phone                                        string\n  privilegeLevel                               string\n  realname                                     string\n  ropfMigrationScope                           string\n  siteId                                       integer\n  username                                     string\n\nWithout --set, pass a full JSON document with --from-file or on stdin to replace the resource entirely.\n\nCredential fields are refused by --set, which would leave them in shell history, ps output and CI logs: plainPassword. Send them in a JSON body with --from-file or on stdin, as the whole record.",
 		Example: `  # Update individual fields (fetch-merge-replace)
   jamf-cli pro accounts update 1 --set field=value
 
@@ -456,6 +457,7 @@ func newAccountsUpdateCmd(ctx *registry.CLIContext) *cobra.Command {
   "plainPassword": "testpassword4321",
   "privilegeLevel": "",
   "realname": "Bob Jones",
+  "ropfMigrationScope": "AUTO",
   "siteId": -1,
   "username": "testusername"
 }`, ctx.Output.Format())
@@ -504,8 +506,8 @@ func newAccountsUpdateCmd(ctx *registry.CLIContext) *cobra.Command {
 						return fmt.Errorf("parsing current account for --set: %w", err)
 					}
 				}
-				(&fieldFilter{fields: map[string]*fieldFilter{"accessLevel": nil, "accountStatus": nil, "accountType": nil, "changePasswordOnNextLogin": nil, "distinguishedName": nil, "email": nil, "ldapServerId": nil, "phone": nil, "plainPassword": nil, "privilegeLevel": nil, "realname": nil, "siteId": nil, "username": nil}}).apply(current)
-				setDoc, serr := buildMergePatchFromSet(flagSet, map[string]string{"accessLevel": "string", "accountStatus": "string", "accountType": "string", "changePasswordOnNextLogin": "boolean", "distinguishedName": "string", "email": "string", "ldapServerId": "integer", "phone": "string", "plainPassword": "string", "privilegeLevel": "string", "realname": "string", "siteId": "integer", "username": "string"}, "plainPassword")
+				(&fieldFilter{fields: map[string]*fieldFilter{"accessLevel": nil, "accountStatus": nil, "accountType": nil, "changePasswordOnNextLogin": nil, "distinguishedName": nil, "email": nil, "ldapServerId": nil, "phone": nil, "plainPassword": nil, "privilegeLevel": nil, "realname": nil, "ropfMigrationScope": nil, "siteId": nil, "username": nil}}).apply(current)
+				setDoc, serr := buildMergePatchFromSet(flagSet, map[string]string{"accessLevel": "string", "accountStatus": "string", "accountType": "string", "changePasswordOnNextLogin": "boolean", "distinguishedName": "string", "email": "string", "ldapServerId": "integer", "phone": "string", "plainPassword": "string", "privilegeLevel": "string", "realname": "string", "ropfMigrationScope": "string", "siteId": "integer", "username": "string"}, "plainPassword")
 				if serr != nil {
 					return serr
 				}
@@ -555,7 +557,7 @@ func newAccountsUpdateCmd(ctx *registry.CLIContext) *cobra.Command {
 	cmd.MarkFlagsMutuallyExclusive("set", "from-file")
 	_ = cmd.RegisterFlagCompletionFunc("set", func(_ *cobra.Command, _ []string, _ string) ([]string, cobra.ShellCompDirective) {
 		return []string{
-			"accessLevel=", "accountStatus=", "accountType=", "changePasswordOnNextLogin=", "distinguishedName=", "email=", "ldapServerId=", "phone=", "privilegeLevel=", "realname=", "siteId=", "username=",
+			"accessLevel=", "accountStatus=", "accountType=", "changePasswordOnNextLogin=", "distinguishedName=", "email=", "ldapServerId=", "phone=", "privilegeLevel=", "realname=", "ropfMigrationScope=", "siteId=", "username=",
 		}, cobra.ShellCompDirectiveNoSpace
 	})
 	return cmd
@@ -794,6 +796,7 @@ If not, a new resource is created.`,
   "plainPassword": "testpassword4321",
   "privilegeLevel": "",
   "realname": "Bob Jones",
+  "ropfMigrationScope": "AUTO",
   "siteId": -1,
   "username": "testusername"
 }`, ctx.Output.Format())

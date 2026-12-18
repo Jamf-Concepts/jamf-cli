@@ -80,7 +80,7 @@ func newIconUploadCmd(ctx *registry.CLIContext) *cobra.Command {
 		Use:         "upload",
 		Short:       "Upload an icon",
 		Long:        "Uploads an icon",
-		Annotations: map[string]string{"jamf:api": "pro"},
+		Annotations: map[string]string{"jamf:privileges": "Create Self Service Bookmarks,Update Self Service Bookmarks,Update Self Service,Update Mobile Device Self Service", "jamf:api": "pro"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
 
