@@ -350,7 +350,7 @@ func newVolumePurchasingLocationsCreateCmd(ctx *registry.CLIContext) *cobra.Comm
 	cmd := &cobra.Command{
 		Use:   "create",
 		Short: "Create a Volume Purchasing Location",
-		Long:  "Creates a Volume Purchasing Location using an sToken",
+		Long:  "Creates a Volume Purchasing Location using an sToken. The location is added on Apple's Apps and Books API v1. Support for Apps and Books API v2 is not available yet. It depends on an internal server setting that administrators cannot change, and it is off.",
 		Example: `  # Show the JSON template for creating a volume-purchasing-location
   jamf-cli pro volume-purchasing-locations create --scaffold
 

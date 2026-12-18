@@ -215,7 +215,8 @@ var nestedAliases = map[string]nestedAlias{
 // at all, so there is nothing to alias them to.
 //
 // They were legacy unversioned paths that upstream parked outside the versioned
-// API — `/preview/remote-administration-configurations` and
+// API — `/preview/remote-administration-configurations` (promoted to `/v1` in
+// 11.35, so its name now points at a live command) and
 // `/settings/issueTomcatSslCertificate`. They are refused with an explanation
 // rather than left to fail as an unknown command, because "usage, exit 2" tells
 // a caller they typed something wrong when in fact the endpoint is gone.
@@ -226,7 +227,7 @@ var nestedAliases = map[string]nestedAlias{
 // would shadow it, because applyDeprecatedNames runs before applyAliases and a
 // real command beats an alias in cobra.
 var withdrawnNames = map[string]string{
-	"remote-administration-configurations": "the bare `/preview/remote-administration-configurations` collection is no longer ingested; the family under it ships as `pro team-viewer-remote-administration`",
+	"remote-administration-configurations": "`/preview/remote-administration-configurations` was promoted to `/v1/remote-administration-configurations` in Jamf Pro 11.35; the collection ships as `pro remote-administration` and the family under it as `pro team-viewer-remote-administration`",
 	"environment-type":                     "`/v2/environment-type` is not in the Jamf Pro 11.33.0 API schema; there is no replacement",
 	"servers":                              "`/settings/issueTomcatSslCertificate` was an unversioned legacy endpoint with no replacement in the versioned API",
 	// Not a withdrawal but a handwritten replacement, which lands here for the

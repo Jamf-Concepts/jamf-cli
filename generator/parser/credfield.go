@@ -169,20 +169,28 @@ func collectCredentialPaths(s *Schema, schemas map[string]*Schema, prefix string
 		collectCredentialPaths(v, schemas, prefix, depth+1, visited, out)
 	}
 	for name, prop := range s.Properties {
-		if prop == nil || prop.ReadOnly {
+		if prop == nil {
 			continue
 		}
 		path := joinFieldPath(prefix, name)
 		if _, exempt := notCredentialFields[s.Name+"."+name]; exempt {
 			continue
 		}
-		kind := prop.Type
-		if prop.ByteArray {
-			kind = "string"
-		}
-		if IsCredentialField(path, name, kind, prop.WriteOnly) {
-			out[path] = true
-			continue
+		// A read-only property is never marked itself, but its children are
+		// still walked. 11.35 made enrollment's deprecated
+		// developerCertificateIdentity read-only as a whole and left its write-only
+		// keystorePassword and identityKeystore inside it; skipping the subtree
+		// let `--set developerCertificateIdentity.keystorePassword=...` take a
+		// password on the command line.
+		if !prop.ReadOnly {
+			kind := prop.Type
+			if prop.ByteArray {
+				kind = "string"
+			}
+			if IsCredentialField(path, name, kind, prop.WriteOnly) {
+				out[path] = true
+				continue
+			}
 		}
 		nested := prop.Nested
 		if nested == nil && prop.SchemaRef != "" {

@@ -41,7 +41,7 @@ func newJamfCloudDistributionServiceFilesListCmd(ctx *registry.CLIContext) *cobr
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "Retrieve a list of files and file metadata from the Jamf Cloud Distribution Service",
-		Long:  "Retrieve a list of files and file metadata from the Jamf Cloud Distribution Service.",
+		Long:  "Retrieve a list of files and file metadata from the Jamf Cloud Distribution Service. Deprecated on 2025-08-28 - use /v1/cloud-distribution-point/files instead, which requires the Read Cloud Distribution Point privilege. The successor returns an object with 'totalCount' and 'results' array instead of a bare file array; file items contain 'id', 'inventoryId', 'type', 'fileName', 'fileObjectId', 'category' and 'status' instead of 'fileName', 'length', 'md5', 'region' and 'sha3'.",
 		Example: `  # List all jamf-cloud-distribution-service-files
   jamf-cli pro jamf-cloud-distribution-service-files list
 
@@ -83,7 +83,7 @@ func newJamfCloudDistributionServiceFilesGetCmd(ctx *registry.CLIContext) *cobra
 	cmd := &cobra.Command{
 		Use:   "get [<id>]",
 		Short: "Retrieve a download URL for a specific file from the Jamf Cloud Distribution Service",
-		Long:  "Retrieve a download URL for a specific file from the Jamf Cloud Distribution Service.",
+		Long:  "Retrieve a download URL for a specific file from the Jamf Cloud Distribution Service. Deprecated on 2025-08-28.",
 		Example: `  # Get a jamf-cloud-distribution-service-file by ID
   jamf-cli pro jamf-cloud-distribution-service-files get 1
 
@@ -169,7 +169,7 @@ func newJamfCloudDistributionServiceFilesCreateCmd(ctx *registry.CLIContext) *co
 	cmd := &cobra.Command{
 		Use:   "create",
 		Short: "Initiate an upload to the Jamf Cloud Distribution Service",
-		Long:  "Creates a temporary record and returns the credentials and information needed for uploading the file to the Jamf Cloud Distribution Service.",
+		Long:  "Creates a temporary record and returns the credentials and information needed for uploading the file to the Jamf Cloud Distribution Service. Deprecated on 2025-08-28.",
 		Example: `  # Show the JSON template for creating a jamf-cloud-distribution-service-file
   jamf-cli pro jamf-cloud-distribution-service-files create --scaffold
 
@@ -233,7 +233,7 @@ func newJamfCloudDistributionServiceFilesDeleteCmd(ctx *registry.CLIContext) *co
 	cmd := &cobra.Command{
 		Use:   "delete [<id>]",
 		Short: "Delete a file from the Jamf Cloud Distribution Service",
-		Long:  "Delete a file by filename from the Jamf Cloud Distribution Service.",
+		Long:  "Delete a file by filename from the Jamf Cloud Distribution Service. Deprecated on 2025-08-28.",
 		Example: `  # Delete a jamf-cloud-distribution-service-file (with confirmation)
   jamf-cli pro jamf-cloud-distribution-service-files delete 1
 

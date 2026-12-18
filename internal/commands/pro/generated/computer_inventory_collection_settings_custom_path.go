@@ -151,10 +151,9 @@ func newComputerInventoryCollectionSettingsCustomPathDeleteCmd(ctx *registry.CLI
 			if len(queryParts) > 0 {
 				path = path + "?" + strings.Join(queryParts, "&")
 			}
-			vft := newVersionFallback("/v2/computer-inventory-collection-settings/custom-path/{id}")
 
 			// Make request
-			resp, err := vft.do(ctx.Client, reqCtx, "DELETE", path, nil, []string{"/v1/computer-inventory-collection-settings/custom-path/{id}"})
+			resp, err := ctx.Client.Do(reqCtx, "DELETE", path, nil)
 			if err != nil {
 				return err
 			}

@@ -31,6 +31,7 @@ func NewTeamViewerRemoteAdministrationCmd(ctx *registry.CLIContext) *cobra.Comma
 	cmd.AddCommand(newTeamViewerRemoteAdministrationCreateCmd(ctx))
 	cmd.AddCommand(newTeamViewerRemoteAdministrationDeleteCmd(ctx))
 	cmd.AddCommand(newTeamViewerRemoteAdministrationSessionsCmd(ctx))
+	cmd.AddCommand(newTeamViewerRemoteAdministrationSessionsCreateCmd(ctx))
 	cmd.AddCommand(newTeamViewerRemoteAdministrationCloseCmd(ctx))
 	cmd.AddCommand(newTeamViewerRemoteAdministrationResendNotificationCmd(ctx))
 	cmd.AddCommand(newTeamViewerRemoteAdministrationSessionsStatusCmd(ctx))
@@ -52,13 +53,13 @@ func newTeamViewerRemoteAdministrationGetCmd(ctx *registry.CLIContext) *cobra.Co
 
   # Get a team-viewer-remote-administration and output as YAML
   jamf-cli pro team-viewer-remote-administration get 1 -o yaml`,
-		Annotations: map[string]string{"jamf:privileges": "Read Remote Administration", "jamf:api": "pro", "jamf:gateway-privileges": "remote-administration:read"},
+		Annotations: map[string]string{"jamf:privileges": "Read Remote Administration", "jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		Args:        cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
 
 			// Build request path
-			path := "/preview/remote-administration-configurations/team-viewer/{id}"
+			path := "/v1/remote-administration-configurations/team-viewer/{id}"
 			path = strings.Replace(path, "{id}", url.PathEscape(args[0]), 1)
 
 			// Build query string
@@ -99,7 +100,7 @@ func newTeamViewerRemoteAdministrationCreateCmd(ctx *registry.CLIContext) *cobra
 
   # Get a team-viewer-remote-administration, modify it, and create a copy
   jamf-cli pro team-viewer-remote-administration get 1 -o json | jq '.displayName = "Copy"' | jamf-cli pro team-viewer-remote-administration create`,
-		Annotations: map[string]string{"jamf:privileges": "Create Remote Administration", "jamf:api": "pro", "jamf:gateway-privileges": "remote-administration:create"},
+		Annotations: map[string]string{"jamf:privileges": "Create Remote Administration", "jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
 
@@ -114,7 +115,7 @@ func newTeamViewerRemoteAdministrationCreateCmd(ctx *registry.CLIContext) *cobra
 			}
 
 			// Build request path
-			path := "/preview/remote-administration-configurations/team-viewer"
+			path := "/v1/remote-administration-configurations/team-viewer"
 
 			// Build query string
 			var queryParts []string
@@ -169,7 +170,7 @@ func newTeamViewerRemoteAdministrationDeleteCmd(ctx *registry.CLIContext) *cobra
 
   # Delete without confirmation prompt
   jamf-cli pro team-viewer-remote-administration delete 1 --yes`,
-		Annotations: map[string]string{"jamf:destructive": "true", "jamf:privileges": "Delete Remote Administration", "jamf:api": "pro", "jamf:gateway-privileges": "remote-administration:delete"},
+		Annotations: map[string]string{"jamf:destructive": "true", "jamf:privileges": "Delete Remote Administration", "jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		Args:        cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
@@ -199,7 +200,7 @@ func newTeamViewerRemoteAdministrationDeleteCmd(ctx *registry.CLIContext) *cobra
 			}
 
 			// Build request path
-			path := "/preview/remote-administration-configurations/team-viewer/{id}"
+			path := "/v1/remote-administration-configurations/team-viewer/{id}"
 			path = strings.Replace(path, "{id}", url.PathEscape(args[0]), 1)
 
 			// Build query string
@@ -247,13 +248,13 @@ func newTeamViewerRemoteAdministrationSessionsCmd(ctx *registry.CLIContext) *cob
 		Use:         "sessions <id>",
 		Short:       "Get a paginated list of sessions",
 		Long:        "Returns a paginated list of sessions for a given configuration ID",
-		Annotations: map[string]string{"jamf:privileges": "Read Remote Administration", "jamf:api": "pro", "jamf:gateway-privileges": "remote-administration:read"},
+		Annotations: map[string]string{"jamf:privileges": "Read Remote Administration", "jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		Args:        cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
 
 			// Build request path
-			path := "/preview/remote-administration-configurations/team-viewer/{configurationId}/sessions"
+			path := "/v1/remote-administration-configurations/team-viewer/{configurationId}/sessions"
 			path = strings.Replace(path, "{configurationId}", url.PathEscape(args[0]), 1)
 
 			// --page-size is honoured up to the largest page this endpoint
@@ -322,7 +323,7 @@ func newTeamViewerRemoteAdministrationSessionsCmd(ctx *registry.CLIContext) *cob
 
 				for {
 					// Build page-specific query
-					pagePath := "/preview/remote-administration-configurations/team-viewer/{configurationId}/sessions"
+					pagePath := "/v1/remote-administration-configurations/team-viewer/{configurationId}/sessions"
 					pagePath = strings.Replace(pagePath, "{configurationId}", url.PathEscape(args[0]), 1)
 					var pageQuery []string
 					// Carry forward non-pagination query params
@@ -430,6 +431,84 @@ func newTeamViewerRemoteAdministrationSessionsCmd(ctx *registry.CLIContext) *cob
 	return cmd
 }
 
+func newTeamViewerRemoteAdministrationSessionsCreateCmd(ctx *registry.CLIContext) *cobra.Command {
+	var (
+		flagScaffold bool
+		fromFile     string
+	)
+
+	cmd := &cobra.Command{
+		Use:         "sessions-create <id>",
+		Short:       "Create a new session",
+		Long:        "Creates a new Team Viewer session to be used to establish a remote connection",
+		Annotations: map[string]string{"jamf:privileges": "Create Remote Administration", "jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
+		Args: func(cmd *cobra.Command, args []string) error {
+			// --scaffold prints a body template and makes no request, so it
+			// needs none of the identifiers the path carries. Cobra validates
+			// Args before RunE, so a bare ExactArgs refuses before the scaffold
+			// return is reached and the flag is unusable on this command
+			// (issue 363). Only the floor moves: the ceiling stays the declared
+			// one, because dropping the validator entirely lets
+			// "patch a b c --scaffold" print the template and discard three
+			// positionals, which is issue 350 reached through a flag.
+			if flagScaffold {
+				return cobra.MaximumNArgs(1)(cmd, args)
+			}
+			return cobra.ExactArgs(1)(cmd, args)
+		},
+		RunE: func(cmd *cobra.Command, args []string) error {
+			reqCtx := cmd.Context()
+
+			if flagScaffold {
+				return printScaffoldOutput(`{
+  "description": "Customer reported that he cannot install application X",
+  "deviceId": "1",
+  "deviceType": "COMPUTER"
+}`, ctx.Output.Format())
+			}
+
+			// Build request path
+			path := "/v1/remote-administration-configurations/team-viewer/{configurationId}/sessions"
+			path = strings.Replace(path, "{configurationId}", url.PathEscape(args[0]), 1)
+
+			// Build query string
+			var queryParts []string
+			if len(queryParts) > 0 {
+				path = path + "?" + strings.Join(queryParts, "&")
+			}
+
+			// Make request
+			// Read body from stdin if available
+			var body io.Reader
+			var normalized []byte
+			raw, haveBody, err := readBodyInput(fromFile, false)
+			if err != nil {
+				return err
+			}
+			if haveBody {
+				normalized, err = normalizeInputToJSON(raw)
+				if err != nil {
+					return err
+				}
+			}
+			if len(normalized) > 0 {
+				body = bytes.NewReader(normalized)
+			}
+			resp, err := ctx.Client.Do(reqCtx, "POST", path, body)
+			if err != nil {
+				return err
+			}
+			defer resp.Body.Close()
+
+			return ctx.Output.PrintResponse(resp)
+		},
+	}
+
+	cmd.Flags().BoolVar(&flagScaffold, "scaffold", false, "Print a JSON template for the request body and exit")
+	cmd.Flags().StringVar(&fromFile, "from-file", "", "Path to the JSON or YAML request body (or pipe it to stdin)")
+	return cmd
+}
+
 func newTeamViewerRemoteAdministrationCloseCmd(ctx *registry.CLIContext) *cobra.Command {
 	var ()
 
@@ -437,13 +516,13 @@ func newTeamViewerRemoteAdministrationCloseCmd(ctx *registry.CLIContext) *cobra.
 		Use:         "close <configurationId> <sessionId>",
 		Short:       "Close a session",
 		Long:        "Changes the session state from open to close. Closing a session means it is not possible to establish new remote connection between devices",
-		Annotations: map[string]string{"jamf:privileges": "Update Remote Administration", "jamf:api": "pro", "jamf:gateway-privileges": "remote-administration:update"},
+		Annotations: map[string]string{"jamf:privileges": "Update Remote Administration", "jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		Args:        cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
 
 			// Build request path
-			path := "/preview/remote-administration-configurations/team-viewer/{configurationId}/sessions/{sessionId}/close"
+			path := "/v1/remote-administration-configurations/team-viewer/{configurationId}/sessions/{sessionId}/close"
 			path = strings.Replace(path, "{configurationId}", url.PathEscape(args[0]), 1)
 			path = strings.Replace(path, "{sessionId}", url.PathEscape(args[1]), 1)
 
@@ -491,13 +570,13 @@ func newTeamViewerRemoteAdministrationResendNotificationCmd(ctx *registry.CLICon
 		Use:         "resend-notification <configurationId> <sessionId>",
 		Short:       "Resend nofications for a session",
 		Long:        "Resends configured notifications (e.g. Self Service push notifications).",
-		Annotations: map[string]string{"jamf:privileges": "Update Remote Administration", "jamf:api": "pro", "jamf:gateway-privileges": "remote-administration:update"},
+		Annotations: map[string]string{"jamf:privileges": "Update Remote Administration", "jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		Args:        cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
 
 			// Build request path
-			path := "/preview/remote-administration-configurations/team-viewer/{configurationId}/sessions/{sessionId}/resend-notification"
+			path := "/v1/remote-administration-configurations/team-viewer/{configurationId}/sessions/{sessionId}/resend-notification"
 			path = strings.Replace(path, "{configurationId}", url.PathEscape(args[0]), 1)
 			path = strings.Replace(path, "{sessionId}", url.PathEscape(args[1]), 1)
 
@@ -545,13 +624,13 @@ func newTeamViewerRemoteAdministrationSessionsStatusCmd(ctx *registry.CLIContext
 		Use:         "sessions-status <configurationId> <sessionId>",
 		Short:       "Get a session status by its ID",
 		Long:        "Returns a session status if found.",
-		Annotations: map[string]string{"jamf:privileges": "Read Remote Administration", "jamf:api": "pro", "jamf:gateway-privileges": "remote-administration:read"},
+		Annotations: map[string]string{"jamf:privileges": "Read Remote Administration", "jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		Args:        cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
 
 			// Build request path
-			path := "/preview/remote-administration-configurations/team-viewer/{configurationId}/sessions/{sessionId}/status"
+			path := "/v1/remote-administration-configurations/team-viewer/{configurationId}/sessions/{sessionId}/status"
 			path = strings.Replace(path, "{configurationId}", url.PathEscape(args[0]), 1)
 			path = strings.Replace(path, "{sessionId}", url.PathEscape(args[1]), 1)
 
@@ -594,7 +673,7 @@ func newTeamViewerRemoteAdministrationPatchCmd(ctx *registry.CLIContext) *cobra.
 
   # Patch from a file
   jamf-cli pro team-viewer-remote-administration patch 1 --from-file changes.json`,
-		Annotations: map[string]string{"jamf:privileges": "Update Remote Administration", "jamf:api": "pro", "jamf:gateway-privileges": "remote-administration:update"},
+		Annotations: map[string]string{"jamf:privileges": "Update Remote Administration", "jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		Args: func(cmd *cobra.Command, args []string) error {
 			// --scaffold prints a body template and makes no request, so it
 			// needs none of the identifiers the path carries. Cobra validates
@@ -622,7 +701,7 @@ func newTeamViewerRemoteAdministrationPatchCmd(ctx *registry.CLIContext) *cobra.
 			}
 
 			// Build request path
-			path := "/preview/remote-administration-configurations/team-viewer/{id}"
+			path := "/v1/remote-administration-configurations/team-viewer/{id}"
 			path = strings.Replace(path, "{id}", url.PathEscape(args[0]), 1)
 
 			// Build query string
@@ -691,13 +770,13 @@ func newTeamViewerRemoteAdministrationStatusCmd(ctx *registry.CLIContext) *cobra
 		Use:         "status <id>",
 		Short:       "Get Team Viewer Remote Administration connection status",
 		Long:        "Returns Team Viewer Remote Administration connection status",
-		Annotations: map[string]string{"jamf:privileges": "Read Remote Administration", "jamf:api": "pro", "jamf:gateway-privileges": "remote-administration:read"},
+		Annotations: map[string]string{"jamf:privileges": "Read Remote Administration", "jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		Args:        cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
 
 			// Build request path
-			path := "/preview/remote-administration-configurations/team-viewer/{id}/status"
+			path := "/v1/remote-administration-configurations/team-viewer/{id}/status"
 			path = strings.Replace(path, "{id}", url.PathEscape(args[0]), 1)
 
 			// Build query string
