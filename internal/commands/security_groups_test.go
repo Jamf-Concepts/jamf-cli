@@ -15,7 +15,7 @@ var gatewayServedSecurityResources = []string{
 	"dns-zones", "dns-search-domains", "dns-custom-hostname-mappings",
 	"ztna-apps", "ztna-gateways", "ztna-grouped-gateways",
 	"ztna-shared-gateways", "ztna-predefined-apps",
-	"content-categories", "device-groups",
+	"content-categories", "device-groups", "security-devices",
 	"uem-connectors", "uem-connector-enablement",
 	"uem-sync-settings", "uem-sync", "uem-activation-profiles",
 	"enrollment-activation-profiles",

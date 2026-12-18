@@ -418,7 +418,12 @@ var platformOperationNameOverrides = map[string]string{
 	// keyed reads are named for what they fetch rather than for the identifier
 	// they take: "get <txId>" would read as fetching an audit event by id,
 	// which is not what it does.
+	//
+	// The transactions collection (SDK v1.14.0) is a second no-param GET in the
+	// same tag, so it would also derive "list". Named "list-transactions" rather
+	// than "transactions": that sits one letter from "transaction <txId>".
 	"GET /audit/v1/audit":                     "list",
+	"GET /audit/v1/audit/transactions":        "list-transactions",
 	"GET /audit/v1/audit/transactions/{txId}": "transaction",
 
 	// Jamf Account — SSO. There is no get-a-domain-by-id operation at all;
@@ -637,6 +642,13 @@ var platformResourceNameOverrides = map[string]string{
 	"securitycloud/grouped-gateways": "ztna-grouped-gateways",
 	"securitycloud/shared-gateways":  "ztna-shared-gateways",
 	"securitycloud/predefined-apps":  "ztna-predefined-apps",
+
+	// Jamf Security Cloud — devices (SDK v1.14.0): move a device between
+	// groups and look one up by user email. The tag is a bare "devices", which
+	// is also the Platform API's resource, and both would emit devices.go.
+	// Prefixed here and not on the Platform side because `pro platform-devices`
+	// wraps the Platform resource by name.
+	"securitycloud/devices": "security-devices",
 
 	// Jamf Security Cloud — content categories. "categories" alone collides
 	// conceptually with Pro's categories.
