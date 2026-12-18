@@ -586,7 +586,7 @@ func TestAccountAndAuditResourceNames(t *testing.T) {
 		"distributor-quotes":          {"get"},
 		"sso-connections":             {"create", "delete", "get", "list", "update"},
 		"sso-domains":                 {"allocation", "create", "delete", "list", "verify"},
-		"audit":                       {"lineage", "list", "sources", "transaction"},
+		"audit":                       {"lineage", "list", "list-transactions", "sources", "transaction"},
 	}
 
 	got := make(map[string][]string)

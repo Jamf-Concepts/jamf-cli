@@ -21,7 +21,7 @@ package gateway
 const (
 	ProAPIVersion     = "11.33.0"
 	ClassicAPIVersion = "11.32.0"
-	SDKCommit         = "ac22d23"
+	SDKCommit         = "a601da2"
 )
 
 // unserved is sorted by path then method. Paths are gateway-form with every

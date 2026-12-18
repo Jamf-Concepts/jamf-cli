@@ -54,6 +54,7 @@ func newSecurityCmd(cliCtx *registry.CLIContext) *cobra.Command {
 	cmd.AddCommand(platformgen.NewZtnaPredefinedAppsCmd(cliCtx))
 	cmd.AddCommand(platformgen.NewContentCategoriesCmd(cliCtx))
 	cmd.AddCommand(platformgen.NewDeviceGroupsCmd(cliCtx))
+	cmd.AddCommand(platformgen.NewSecurityDevicesCmd(cliCtx))
 	cmd.AddCommand(platformgen.NewUemConnectorsCmd(cliCtx))
 	cmd.AddCommand(platformgen.NewUemConnectorEnablementCmd(cliCtx))
 	cmd.AddCommand(platformgen.NewUemSyncSettingsCmd(cliCtx))

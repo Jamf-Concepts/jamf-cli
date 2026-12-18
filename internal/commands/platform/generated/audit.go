@@ -31,6 +31,7 @@ func NewAuditCmd(cliCtx *registry.CLIContext) *cobra.Command {
 	cmd.AddCommand(newAuditListCmd(cliCtx))
 	cmd.AddCommand(newAuditLineageCmd(cliCtx))
 	cmd.AddCommand(newAuditSourcesCmd(cliCtx))
+	cmd.AddCommand(newAuditListTransactionsCmd(cliCtx))
 	cmd.AddCommand(newAuditTransactionCmd(cliCtx))
 	return cmd
 }
@@ -217,6 +218,85 @@ func newAuditSourcesCmd(cliCtx *registry.CLIContext) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&since, "since", "", "Optional lower bound on event time (ISO-8601). Defaults to 90 days ago.")
+	return cmd
+}
+
+func newAuditListTransactionsCmd(cliCtx *registry.CLIContext) *cobra.Command {
+	var actor string
+	var auditSource string
+	var auditType string
+	var resourceId string
+	var since string
+	var until string
+	var pageSize int
+	var cursor string
+	cmd := &cobra.Command{
+		Use:         "list-transactions",
+		Short:       "Filter audit transactions",
+		Long:        "Returns complete transactions matching the supplied filters, most recent first, with pagination. Each matching transaction includes all of its events.",
+		Annotations: map[string]string{"jamf:privileges": "audit:read", "jamf:api": "platform-gateway", "jamf:scopes": "environment"},
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := platform.RequirePlatformClient(cliCtx.PlatformSDKClient); err != nil {
+				return err
+			}
+			path := "/audit/v1/audit/transactions"
+			q := url.Values{}
+			if actor != "" {
+				q.Set("actor", actor)
+			}
+			if auditSource != "" {
+				q.Set("audit-source", auditSource)
+			}
+			if auditType != "" {
+				q.Set("audit-type", auditType)
+			}
+			if resourceId != "" {
+				q.Set("resource-id", resourceId)
+			}
+			if since != "" {
+				q.Set("since", since)
+			}
+			if until != "" {
+				q.Set("until", until)
+			}
+			if cmd.Flags().Changed("page-size") {
+				q.Set("page-size", strconv.Itoa(pageSize))
+			}
+			if cursor != "" {
+				q.Set("cursor", cursor)
+			}
+			var body any
+			if encoded := q.Encode(); encoded != "" {
+				path += "?" + encoded
+			}
+			var result any
+			if err := cliCtx.PlatformSDKClient.Transport().DoExpect(cmd.Context(), http.MethodGet, path, body, http.StatusOK, &result); err != nil {
+				return fmt.Errorf("list-transactions: %w", err)
+			}
+			if result == nil {
+				return nil
+			}
+			if obj, ok := result.(map[string]any); ok {
+				if arr, ok := obj["transactions"].([]any); ok {
+					result = arr
+				}
+			}
+			b, err := json.MarshalIndent(result, "", "  ")
+			if err != nil {
+				return err
+			}
+			return cliCtx.Output.PrintRaw(b)
+		},
+	}
+	cmd.Flags().StringVar(&actor, "actor", "", "Actor id to filter by. Pass the value as is; the CLI URI-encodes it. Can be combined with any 'audit-source'.")
+	cmd.Flags().StringVar(&auditSource, "audit-source", "", "Event sources to include (comma-separated, max 50).")
+	cmd.Flags().StringVar(&auditType, "audit-type", "", "Event types to include (comma-separated, max 50). Supports trailing wildcards like 'blueprint.*'.")
+	cmd.Flags().StringVar(&resourceId, "resource-id", "", "Resource ids to include (comma-separated, max 50).")
+	cmd.Flags().StringVar(&since, "since", "", "Inclusive lower bound on event time (ISO-8601, required).")
+	_ = cmd.MarkFlagRequired("since")
+	cmd.Flags().StringVar(&until, "until", "", "Inclusive upper bound on event time (ISO-8601); defaults to now.")
+	cmd.Flags().IntVar(&pageSize, "page-size", 0, "Transactions per page (1-100, default 25).")
+	cmd.Flags().StringVar(&cursor, "cursor", "", "Pagination cursor from a prior response of this endpoint.")
 	return cmd
 }
 

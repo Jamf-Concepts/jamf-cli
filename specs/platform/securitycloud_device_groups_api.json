@@ -100,6 +100,69 @@
         ],
         "type": "object"
       },
+      "DeviceIdentifiers": {
+        "description": "Identifiers of a single device.",
+        "properties": {
+          "jscCustomerId": {
+            "description": "Identifier of the Security Cloud customer that owns the device",
+            "example": "11bd42ce-4a8c-4683-b242-e7c013f4fce8",
+            "format": "uuid",
+            "type": "string"
+          },
+          "jscDeviceId": {
+            "description": "Security Cloud device identifier (GUID), the identifier to use when moving devices to a device group",
+            "example": "3a794b67-c9ed-42bc-a297-de1985e7b6f6",
+            "format": "uuid",
+            "type": "string"
+          },
+          "uemId": {
+            "description": "External identifier of the device in the UEM, when it has one",
+            "example": "ext-id1",
+            "type": "string"
+          }
+        },
+        "required": [
+          "jscCustomerId",
+          "jscDeviceId"
+        ],
+        "type": "object"
+      },
+      "DeviceIdentifiersSearchRequest": {
+        "description": "Request body for looking up devices by user email.",
+        "properties": {
+          "emails": {
+            "description": "Email addresses of the users whose devices to look up. At most 100 per request, each address once (addresses that differ only by case are the same address). Addresses are not validated; one that is not a valid address matches nothing.",
+            "items": {
+              "example": "john.doe@example.com",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "emails"
+        ],
+        "type": "object"
+      },
+      "DeviceIdentifiersSearchResponse": {
+        "description": "Identifiers of the devices that belong to the requested users.",
+        "properties": {
+          "devices": {
+            "description": "Matching devices; empty when no email matches a device.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceIdentifiers"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "devices"
+        ],
+        "type": "object"
+      },
       "Group": {
         "description": "Represents a device group in Security Cloud.",
         "properties": {
@@ -161,6 +224,60 @@
         ],
         "type": "object"
       },
+      "MoveDevicesToGroupRequest": {
+        "description": "Request body for moving devices to a device group.",
+        "properties": {
+          "groupId": {
+            "description": "Identifier of the target group, or `DEFAULT` for the default group",
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "type": "string"
+          },
+          "guids": {
+            "description": "Security Cloud device identifiers (GUIDs) of the devices to move, at most 500 per request. They are the jscDeviceId values returned by the device lookup.",
+            "items": {
+              "example": "3a794b67-c9ed-42bc-a297-de1985e7b6f6",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "groupId",
+          "guids"
+        ],
+        "type": "object"
+      },
+      "SetDevicesGroupAssignmentRequest": {
+        "description": "Request body for setting the group assignment of devices.",
+        "properties": {
+          "groupAssignmentType": {
+            "description": "`MANUAL` keeps the devices in the group they are in. `AUTOMATIC` lets UEM Connect group sync place them, for devices managed by a UEM connector only.",
+            "enum": [
+              "MANUAL",
+              "AUTOMATIC"
+            ],
+            "example": "AUTOMATIC",
+            "type": "string"
+          },
+          "guids": {
+            "description": "Security Cloud device identifiers (GUIDs) of the devices to update, at most 500 per request. They are the jscDeviceId values returned by the device lookup.",
+            "items": {
+              "example": "3a794b67-c9ed-42bc-a297-de1985e7b6f6",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "groupAssignmentType",
+          "guids"
+        ],
+        "type": "object"
+      },
       "UpdateGroupRequest": {
         "description": "Request body for updating an existing device group.",
         "properties": {
@@ -187,7 +304,9 @@
               "device-groups:create": "",
               "device-groups:delete": "",
               "device-groups:read": "",
-              "device-groups:update": ""
+              "device-groups:update": "",
+              "devices:read": "",
+              "devices:update": ""
             },
             "tokenUrl": "https://{region}.api.jamfcloud.com/auth/token"
           }
@@ -208,6 +327,267 @@
   },
   "openapi": "3.0.3",
   "paths": {
+    "/v1/devices/group": {
+      "put": {
+        "description": "Moves the devices with the given Security Cloud device identifiers (GUIDs) into a device group of the authenticated customer. Use the group identifier `DEFAULT` to move devices to the default group. A device belongs to exactly one group. By default, devices whose group assignment is Automatic (managed by UEM Connect group sync) are not moved; they are reported in the error response, one error per device, and all other devices of the request are still moved. A request may contain at most 500 devices. Use the device lookup endpoint to find the GUIDs of a user's devices by email.\n\n**Required Permissions:** `device-groups:update`",
+        "operationId": "moveDevicesToGroup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Tenant-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Environment-Id"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveDevicesToGroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "All devices were moved"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Invalid request, for example an empty list of devices or more than 500 devices"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized - authentication required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden - insufficient permissions"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "The group does not exist"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Some devices were not moved, for example because they do not exist or their group assignment is Automatic. The response has one error per device that was not moved, naming its identifier in the description. All other devices of the request were moved."
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "device-groups:update"
+            ]
+          }
+        ],
+        "summary": "Move devices to a device group",
+        "tags": [
+          "devices"
+        ],
+        "x-action": true,
+        "x-jamf-expected-status": 204,
+        "x-required-privileges": [
+          "device-groups:update"
+        ]
+      }
+    },
+    "/v1/devices/group-assignment": {
+      "put": {
+        "description": "Sets the group assignment of the devices with the given Security Cloud device identifiers (GUIDs) to Manual or Automatic. Automatic means the device is placed in its group by UEM Connect group sync and is available only for devices managed by a UEM connector. Setting Automatic only changes the assignment; the device is moved to its group by the next sync. Setting Manual keeps the device in its current group. A device with Automatic group assignment cannot be moved with Move devices to a device group (`PUT /v1/devices/group`), so set it to Manual first. Devices whose assignment cannot be set are reported in the error response, one error per device, and all other devices of the request are still updated. A request may contain at most 500 devices. Use the device lookup endpoint to find the GUIDs of a user's devices by email.\n\n**Required Permissions:** `devices:update`",
+        "operationId": "setDevicesGroupAssignment",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Tenant-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Environment-Id"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetDevicesGroupAssignmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The group assignment of all devices was set"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Invalid request, for example an empty list of devices, more than 500 devices or an unknown group assignment type"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized - authentication required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden - insufficient permissions"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "The group assignment of some devices was not set, for example because they do not exist or, for Automatic, are not managed by a UEM connector. The response has one error per device that was not updated, naming its identifier in the description. All other devices of the request were updated."
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "devices:update"
+            ]
+          }
+        ],
+        "summary": "Set the group assignment of devices",
+        "tags": [
+          "devices"
+        ],
+        "x-action": true,
+        "x-jamf-expected-status": 204,
+        "x-required-privileges": [
+          "devices:update"
+        ]
+      }
+    },
+    "/v1/devices/lifecycle/search": {
+      "post": {
+        "description": "Returns the Security Cloud device identifier (GUID) and the external identifier of every device that belongs to the users with the given email addresses, in the authenticated customer. Matching is exact and case-insensitive. An email without devices, or one that is not a valid address, contributes no entries and is not an error. Devices of users who are pseudonymized because the customer uses full privacy mode are not matched, so an empty result does not prove that a user has no devices. All matching devices are returned in one response, which is not paginated. The returned device identifiers can be used in the request to move devices to a device group.\n\n**Required Permissions:** `devices:read`",
+        "operationId": "searchDevicesByEmail",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Tenant-Id"
+          },
+          {
+            "$ref": "#/components/parameters/X-Environment-Id"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceIdentifiersSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceIdentifiersSearchResponse"
+                }
+              }
+            },
+            "description": "Matching devices found, possibly none"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Invalid request, for example more than 100 emails"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized - authentication required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden - insufficient permissions"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "devices:read"
+            ]
+          }
+        ],
+        "summary": "Look up device identifiers by user email",
+        "tags": [
+          "devices"
+        ],
+        "x-action": true,
+        "x-required-privileges": [
+          "devices:read"
+        ]
+      }
+    },
     "/v1/groups": {
       "post": {
         "description": "Creates a new device group for the authenticated customer.\n\n**Required Permissions:** `device-groups:create`",
