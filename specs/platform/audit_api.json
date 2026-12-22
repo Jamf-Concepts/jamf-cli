@@ -410,6 +410,26 @@
           "events"
         ],
         "type": "object"
+      },
+      "TransactionPage": {
+        "description": "A page of complete transactions matching the filters.",
+        "properties": {
+          "nextCursor": {
+            "description": "Cursor for the next page; absent on the final page.",
+            "example": "b3BhcXVlLWN1cnNvci1leGFtcGxl",
+            "type": "string"
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionGroup"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "transactions"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -726,6 +746,154 @@
           }
         ],
         "summary": "Discover audit sources",
+        "tags": [
+          "audit"
+        ],
+        "x-required-privileges": [
+          "audit:read"
+        ]
+      }
+    },
+    "/v1/audit/transactions": {
+      "get": {
+        "description": "Returns complete transactions matching the supplied filters, most recent first, with\npagination. Each matching transaction includes all of its events.\n\nFilters work as in `GET /v1/audit`, but a transaction matches when its events together\nsatisfy them. For example, `actor=A\u0026audit-type=policy.created` finds the policies that actor\n`A` created, even though the actor and the event type are recorded on different events.\nAt least one filter (`actor`, `audit-source`, `audit-type`, or `resource-id`) is required.\n\nEvents can arrive a little after they occur. For a more complete export, set `until` to a\ntime a few minutes in the past and keep all parameters unchanged while paging. With an\nexplicit `until`, pages never repeat a transaction. In rare cases a transaction you have not\nyet reached can be skipped while you page; start again from the first page to see it. If you\nomit `until`, it defaults to now on every request, so pass an explicit `until` when you need a\nstable walk.\n\nA `cursor` issued before a change to the cursor format is rejected with `400 INVALID_CURSOR`;\nrestart from the first page, without `cursor`.\n\n\n**Required Permissions:** `audit:read`",
+        "operationId": "filterAuditTransactions",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Environment-Id"
+          },
+          {
+            "description": "Actor id to filter by. The `|` in auth0 identifiers must be URI-encoded as `%7C`.\nCan be combined with any `audit-source`.\n",
+            "in": "query",
+            "name": "actor",
+            "schema": {
+              "example": "auth0%7C820c9eee000a12a35a155a4e",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Event sources to include (comma-separated, max 50).",
+            "explode": false,
+            "in": "query",
+            "name": "audit-source",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 50,
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Event types to include (comma-separated, max 50). Supports trailing wildcards like `blueprint.*`.",
+            "explode": false,
+            "in": "query",
+            "name": "audit-type",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 50,
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Resource ids to include (comma-separated, max 50).",
+            "explode": false,
+            "in": "query",
+            "name": "resource-id",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 50,
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Inclusive lower bound on event time (ISO-8601, required).",
+            "in": "query",
+            "name": "since",
+            "required": true,
+            "schema": {
+              "example": "2025-01-01T00:00:00Z",
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Inclusive upper bound on event time (ISO-8601); defaults to now.",
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "example": "2025-06-30T23:59:59Z",
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Transactions per page (1-100, default 25).",
+            "in": "query",
+            "name": "page-size",
+            "schema": {
+              "default": 25,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor from a prior response of this endpoint.",
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionPage"
+                }
+              }
+            },
+            "description": "A page of complete transactions, most recent first."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "The search took too long (`errors[0].code` = `QUERY_TIMEOUT`; narrow the filters or the\ntime range, or request a smaller page, and retry), or too many searches are already\nrunning (`errors[0].code` = `QUERY_CAPACITY`; retry shortly).\n"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "audit:read"
+            ]
+          }
+        ],
+        "summary": "Filter audit transactions",
         "tags": [
           "audit"
         ],
