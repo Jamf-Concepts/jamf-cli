@@ -32,7 +32,7 @@ func newMacosManagedSoftwareUpdatesListCmd(ctx *registry.CLIContext) *cobra.Comm
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "Retrieve available MacOs Managed Software Updates",
-		Long:  "Retrieves available MacOs Managed Software Updates",
+		Long:  "Retrieves available MacOs Managed Software Updates. Deprecated on 2022-12-14 - use /v1/managed-software-updates/available-updates instead. The successor's 'availableUpdates' field is an object with 'macOS' and 'iOS' arrays, not a plain array of version strings.",
 		Example: `  # List all macos-managed-software-updates
   jamf-cli pro macos-managed-software-updates list
 
@@ -74,7 +74,7 @@ func newMacosManagedSoftwareUpdatesSendUpdatesCmd(ctx *registry.CLIContext) *cob
 	cmd := &cobra.Command{
 		Use:         "send-updates",
 		Short:       "Send MacOs Managed Software Updates",
-		Long:        "Sends MacOs Managed Software Updates",
+		Long:        "Sends MacOs Managed Software Updates. Deprecated on 2022-10-17 - use /v1/managed-software-updates/plans instead for deviceIds requests, or /v1/managed-software-updates/plans/group for groupId requests. Both take a config object using updateAction and versionType in place of the flat version, priority, skipVersionVerification, applyMajorUpdate and forceRestart fields, return {plans} instead of {errors, processManagerUuids}, with status 201 instead of 200, and additionally require Send Computer Remote Command to Download and Install OS X Update plus Create Managed Software Updates, Read Computers, Read Mobile Devices and Send Mobile Device Remote Command to Download and Install iOS Update privileges. The group route additionally requires Read Smart Computer Groups, Read Static Computer Groups, Read Smart Mobile Device Groups and Read Static Mobile Device Groups.",
 		Annotations: map[string]string{"jamf:privileges": "Send Computer Remote Command to Download and Install OS X Update", "jamf:api": "pro", "jamf:gateway-privileges": "device-actions:execute"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()

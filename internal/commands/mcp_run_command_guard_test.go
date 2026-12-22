@@ -112,6 +112,7 @@ var notALocalPathFlags = map[string]string{
 	"file-name":             "a file name in a distribution point, looked up on the server",
 	"type":                  "an enum naming a file or exception type",
 	"export-labels":         "column labels for a server-side export",
+	"directory-service-id":  "the id of a directory service, resolved on the server",
 	"user":                  "a directory-service username in a scope",
 	"user-group":            "a directory-service group in a scope",
 	"prefix":                "a command path in the catalog",

@@ -260,11 +260,6 @@ var droppedTags = map[string]bool{
 	// `/settings/issueTomcatSslCertificate` — unversioned legacy, and the one
 	// path this tag covers.
 	"tomcat-settings-preview": true,
-	// `/preview/remote-administration-configurations` — the bare collection
-	// stub above the team-viewer family. Dropping the stub leaves
-	// `/preview/remote-administration-configurations/team-viewer/...` intact,
-	// which is the surface the gateway actually publishes.
-	"remote-administration": true,
 	// `/devices/extensionAttributes` — a preview endpoint returning names only.
 	// The real CRUD is `/v1/mobile-device-extension-attributes`, tagged
 	// separately.

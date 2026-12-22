@@ -11,6 +11,20 @@ commit types the repo already uses (`feat!`/`build!` for a breaking change).
 
 ## Unreleased
 
+### Behaviour — Jamf Pro 11.35 spec: TeamViewer moved to `/v1`, new commands, `--set` refuses a credential under a read-only object
+
+The API schema is now Jamf Pro 11.35.0. Jamf promoted the TeamViewer remote administration endpoints from
+`/preview/remote-administration-configurations` to `/v1/remote-administration-configurations`; the preview paths
+answer 404. `pro team-viewer-remote-administration` follows to `/v1` with no change to its flags, and gains
+`sessions-create` (`POST …/team-viewer/{id}/sessions`, previously dropped for a name clash). The bare collection is
+now generated as `pro remote-administration list`. New: `pro action-logs` (list, get, devices),
+`pro directory-cache` (list, group, user) and `pro sso-flow-protocols` (list, patch).
+
+`--set` on `pro enrollment update` now refuses `developerCertificateIdentity.keystorePassword` and
+`.identityKeystore`. Jamf marked that deprecated object read-only as a whole, and the credential check skipped the
+whole subtree, so a password typed into a flag was accepted. The server ignores the object on PUT either way.
+**Migration:** scripts calling the `/preview` TeamViewer paths directly must use `/v1`; nothing else.
+
 ### Behaviour — `--timeout`, `--timeout-retries`, and a read that times out is sent again (#487)
 
 `pro` and `platform` commands (and the gateway-served `security` ones) gained two root flags:

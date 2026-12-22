@@ -301,7 +301,6 @@ func TestKeepPath_DropsTheLegacyUnversionedStubs(t *testing.T) {
 	tagsOf := livePathTags(t)
 	for _, p := range []string{
 		"/preview/computers",
-		"/preview/remote-administration-configurations",
 		"/settings/issueTomcatSslCertificate",
 		"/settings/obj/policyProperties",
 		"/v1/devices/{id}/groups",
@@ -316,11 +315,11 @@ func TestKeepPath_DropsTheLegacyUnversionedStubs(t *testing.T) {
 		}
 	}
 
-	// The team-viewer family sits *under* the dropped bare collection and is
-	// the surface the gateway publishes, so dropping the stub must not take it.
+	// The team-viewer family is a live surface, promoted from /preview to /v1
+	// in Jamf Pro 11.35. Nothing in it may be dropped.
 	for p, tags := range tagsOf {
 		if strings.Contains(p, "/team-viewer") && !KeepPath(p, tags) {
-			t.Errorf("%s was dropped; only the bare collection stub above it should be", p)
+			t.Errorf("%s was dropped; the team-viewer family is a live surface", p)
 		}
 	}
 }

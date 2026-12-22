@@ -31,21 +31,22 @@ func newUserSessionsActiveCmd(ctx *registry.CLIContext) *cobra.Command {
 		Use:         "active",
 		Short:       "Get active user sessions.",
 		Long:        "Returns detailed information about currently logged in users.",
-		Annotations: map[string]string{"jamf:privileges": "Read User", "jamf:api": "pro", "jamf:gateway-privileges": "user-sessions:read"},
+		Annotations: map[string]string{"jamf:privileges": "Read Accounts", "jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
 
 			// Build request path
-			path := "/v1/user-sessions/active"
+			path := "/v2/user-sessions/active"
 
 			// Build query string
 			var queryParts []string
 			if len(queryParts) > 0 {
 				path = path + "?" + strings.Join(queryParts, "&")
 			}
+			vft := newVersionFallback("/v2/user-sessions/active")
 
 			// Make request
-			resp, err := ctx.Client.Do(reqCtx, "GET", path, nil)
+			resp, err := vft.do(ctx.Client, reqCtx, "GET", path, nil, []string{"/v1/user-sessions/active"})
 			if err != nil {
 				return err
 			}
@@ -65,21 +66,22 @@ func newUserSessionsCountCmd(ctx *registry.CLIContext) *cobra.Command {
 		Use:         "count",
 		Short:       "Get count of active user sessions.",
 		Long:        "Returns the number of currently logged in users.",
-		Annotations: map[string]string{"jamf:privileges": "Read User", "jamf:api": "pro", "jamf:gateway-privileges": "user-sessions:read"},
+		Annotations: map[string]string{"jamf:privileges": "Read Accounts", "jamf:api": "pro", "jamf:gateway": "unserved", "jamf:gateway-basis": "unpublished", "jamf:gateway-detail": "not declared by the gateway's Jamf Pro 11.33.0"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqCtx := cmd.Context()
 
 			// Build request path
-			path := "/v1/user-sessions/count"
+			path := "/v2/user-sessions/count"
 
 			// Build query string
 			var queryParts []string
 			if len(queryParts) > 0 {
 				path = path + "?" + strings.Join(queryParts, "&")
 			}
+			vft := newVersionFallback("/v2/user-sessions/count")
 
 			// Make request
-			resp, err := ctx.Client.Do(reqCtx, "GET", path, nil)
+			resp, err := vft.do(ctx.Client, reqCtx, "GET", path, nil, []string{"/v1/user-sessions/count"})
 			if err != nil {
 				return err
 			}

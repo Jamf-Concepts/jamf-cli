@@ -52,10 +52,9 @@ func newJamfProAccountPreferencesListCmd(ctx *registry.CLIContext) *cobra.Comman
 			if len(queryParts) > 0 {
 				path = path + "?" + strings.Join(queryParts, "&")
 			}
-			vft := newVersionFallback("/v3/account-preferences")
 
 			// Make request
-			resp, err := vft.do(ctx.Client, reqCtx, "GET", path, nil, []string{"/v2/account-preferences"})
+			resp, err := ctx.Client.Do(reqCtx, "GET", path, nil)
 			if err != nil {
 				return err
 			}

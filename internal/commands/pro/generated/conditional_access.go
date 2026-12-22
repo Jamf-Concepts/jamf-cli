@@ -70,7 +70,7 @@ func newConditionalAccessGetCmd(ctx *registry.CLIContext) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "get <id>",
 		Short: "Get compliance information for a single computer device",
-		Long:  "Return basic compliance information for the given computer device",
+		Long:  "Return basic compliance information for the given computer device. One record per compliance vendor the device is currently registered with.",
 		Example: `  # Get a conditional-acces by ID
   jamf-cli pro conditional-access get 1
 
