@@ -115,3 +115,25 @@ func TestTimeoutHint_PatchSoftwareTitleConfigurationsList(t *testing.T) {
 		}
 	}
 }
+
+// --timeout is offered only where a client reads it, and in a real run the
+// inherited flag is merged in by the time the hint is built.
+func TestTimeoutHint_OffersTimeoutOnlyOnProAndPlatform(t *testing.T) {
+	root := NewRootCmd("test", "none", "none", "none")
+	for path, want := range map[string]bool{
+		"pro classic-policies list": true,
+		"platform audit list":       true,
+		"protect computers list":    false,
+		"school devices list":       false,
+	} {
+		cmd, _, err := root.Find(strings.Fields(path))
+		if err != nil || cmd == nil || cmd.Name() != "list" {
+			t.Fatalf("%s: command not found: %v", path, err)
+		}
+		_ = cmd.InheritedFlags() // merges the root's persistent flags, as a parse does
+		got := strings.Contains(timeoutHintFor(cmd), "raise --timeout")
+		if got != want {
+			t.Errorf("%s: hint offers --timeout = %v, want %v", path, got, want)
+		}
+	}
+}

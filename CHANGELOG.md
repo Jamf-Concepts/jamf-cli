@@ -11,6 +11,30 @@ commit types the repo already uses (`feat!`/`build!` for a breaking change).
 
 ## Unreleased
 
+### Behaviour — `--timeout`, `--timeout-retries`, and a read that times out is sent again (#487)
+
+`pro` and `platform` commands (and the gateway-served `security` ones) gained two root flags:
+
+- `--timeout` / `JAMF_CLI_TIMEOUT` (seconds or a duration, 10s to 30m) — how long a **read** waits for
+  the server to start answering. Default 120s, as before.
+- `--timeout-retries` / `JAMF_CLI_TIMEOUT_RETRIES` (0 to 5) — how many times a **read** that timed out
+  is sent again, 5s then 10s apart. **Default 2**, so a GET that used to fail on its first timeout now
+  makes up to three attempts; worst case at the defaults is about six minutes before the error. Set `0`
+  to restore the old behaviour. A write and a page of an `--all` walk are never sent again.
+
+Three changes a script can see:
+
+- **A write waits 200s, not 120s**, above the 180s the platform gateway allows a write. `--timeout`
+  raises it when set higher and never lowers it.
+- **The Platform client no longer has a whole-request timeout.** It bounded the wait for headers *and*
+  the body at 120s; now only the wait for headers is bounded, so a slow-but-alive response body is no
+  longer cut off.
+- The `timeout awaiting response headers` message now ends `after 120s`, and the `hint` adds
+  `raise --timeout`.
+
+Jamf Protect, Jamf School and Security Cloud's direct commands keep their 60s limit and do not read the
+new flags.
+
 ### Behaviour — a server-timeout hint names only the flags the command has
 
 A timeout or edge 504 on a read used to end with `pass a smaller --page-size or narrow it with

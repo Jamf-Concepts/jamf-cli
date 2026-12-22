@@ -16,7 +16,9 @@ import (
 // for, so re-sending the identical page is the wrong response: the walk asks
 // for less instead — see ShrinkAfterTimeout and WithPageWalk. Any other GET
 // has nothing smaller to ask for, so the client retries a 504 on it with
-// backoff before surfacing this error. A client-side timeout is never retried.
+// backoff before surfacing this error, and a read that timed out client-side
+// is sent again up to --timeout-retries times (issue 487). A write is never
+// sent again after a timeout.
 var ErrServerTimeout = errors.New("the server did not answer in time")
 
 // ServerTimeoutHint is the hint every layer that raises ErrServerTimeout on a

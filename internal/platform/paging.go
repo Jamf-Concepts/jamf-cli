@@ -89,7 +89,9 @@ func ListPages(ctx context.Context, cliCtx *registry.CLIContext, path string, q 
 		if f.Limit > 0 && f.Limit < walkSize {
 			walkSize = f.Limit
 		}
-		rows, err := transport.ListAllRaw(ctx, path, q, jamfplatform.RawPageWalk{
+		// Marked so the HTTP client does not send a timed-out page again at the
+		// same size: the SDK halves it instead.
+		rows, err := transport.ListAllRaw(registry.WithPageWalk(ctx, walkSize), path, q, jamfplatform.RawPageWalk{
 			PageSize:     walkSize,
 			ResultsField: arrayKey,
 			Limit:        f.Limit,
