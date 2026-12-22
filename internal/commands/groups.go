@@ -699,7 +699,8 @@ var securityGroupMap = map[string]string{
 	"ztna-shared-gateways":  groupSecurityZTNA,
 	"ztna-predefined-apps":  groupSecurityZTNA,
 
-	"device-groups": groupSecurityDevices,
+	"device-groups":    groupSecurityDevices,
+	"security-devices": groupSecurityDevices,
 
 	"uem-connectors":           groupSecurityUEM,
 	"uem-connector-enablement": groupSecurityUEM,

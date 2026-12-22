@@ -502,7 +502,8 @@
             "type": "boolean"
           },
           "deviceSyncAuth": {
-            "$ref": "#/components/schemas/DeviceSyncAuth"
+            "$ref": "#/components/schemas/DeviceSyncAuth",
+            "description": "Credentials the connector authenticates to the UEM instance with, as far as they can be read back. Secrets are never returned: a read reports `clientId` and `username` only.\n\nFor a connector created by naming a platform tenant, the `clientId` here is the one Jamf Security Cloud provisioned for itself rather than anything the caller supplied. Restored from the wire (probed 2026-08-28), where the published spec omits it from the response. The wire also carries an `empty` flag saying whether a secret is stored; it is not modelled, having no use a caller cannot get from `clientId` being present."
           },
           "deviceUnmanagedThreshold": {
             "description": "Number of days since last check-in before a device is treated as unmanaged.\n`0` uses the platform default (3 days). Not applicable for JAMF_PRO — any value\nsent for that vendor is silently ignored (device status is taken exclusively from the UEM).\n",
